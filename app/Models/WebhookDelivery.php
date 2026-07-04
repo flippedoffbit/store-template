@@ -1,0 +1,26 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\WebhookDeliveryStatus;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class WebhookDelivery extends Model
+{
+    protected $guarded = [];
+
+    protected function casts(): array
+    {
+        return [
+            'payload' => 'array',
+            'status' => WebhookDeliveryStatus::class,
+            'delivered_at' => 'datetime',
+        ];
+    }
+
+    public function webhook(): BelongsTo
+    {
+        return $this->belongsTo(Webhook::class);
+    }
+}
