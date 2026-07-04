@@ -1,6 +1,6 @@
 # E-Commerce Platform — Build Plan & Database Schema
 
-> **Status:** Awaiting schema approval. No application code until the schema and open decisions below are signed off.
+> **Status:** §6 defaults signed off. Phase 0 (foundation & guardrails) complete. Next: Phase 1 (commerce domain schema).
 > **Last updated:** 2026-07-04
 
 ---
@@ -261,14 +261,12 @@ Multi-vendor/marketplace, memberships/content-gating, bookings/appointments, ful
 
 ---
 
-## 6. Open decisions (blocking Phase 0)
+## 6. Open decisions — RESOLVED (signed off 2026-07-04, all defaults approved)
 
-1. **Category hierarchy:** nested-set (recommended, fast subtree filters) vs adjacency-list. → *default: nested-set*
-2. **Public IDs:** ULID (recommended) vs UUIDv7 vs bigint-only. → *default: ULID*
-3. **Multi-warehouse:** single stock location for v1? → *default: single*
-4. **Guest checkout:** enabled? → *default: yes*
-5. **Tax home-state:** store home-state code in `settings` (vs per-warehouse origin)? → *default: settings*
-6. **Subscriptions in v1:** include behind a feature flag (recommended) vs defer? → *default: flag-gated include*
-7. **Wallet/gift cards/loyalty:** all three together vs wallet+gift-cards first, loyalty later? → *default: all three*
-
-**Sign off on §4 + these 7 defaults (or edit) and I start Phase 0 → 1.**
+1. **Category hierarchy:** nested-set. ✅
+2. **Public IDs:** ULID. ✅
+3. **Multi-warehouse:** single stock location for v1. ✅
+4. **Guest checkout:** enabled. ✅
+5. **Tax home-state:** stored in `settings`. ✅
+6. **Subscriptions in v1:** included, flag-gated. ✅
+7. **Wallet/gift cards/loyalty:** all three together. ✅
