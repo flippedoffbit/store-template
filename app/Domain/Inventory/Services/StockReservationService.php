@@ -3,6 +3,7 @@
 namespace App\Domain\Inventory\Services;
 
 use App\Domain\Inventory\Exceptions\InsufficientStockException;
+use App\Domain\Marketing\Services\BackInStockNotifierService;
 use App\Enums\InventoryMovementType;
 use App\Enums\StockReservationStatus;
 use App\Models\InventoryItem;
@@ -20,7 +21,10 @@ use Illuminate\Support\Facades\DB;
  */
 class StockReservationService
 {
-    public function __construct(private readonly StoreSettings $settings) {}
+    public function __construct(
+        private readonly StoreSettings $settings,
+        private readonly BackInStockNotifierService $backInStockNotifier,
+    ) {}
 
     /**
      * Reserves stock for every line item of the order that tracks inventory.
@@ -163,6 +167,8 @@ class StockReservationService
                 'note' => $reason,
                 'created_at' => now(),
             ]);
+
+            $this->backInStockNotifier->checkAndNotify($inventory);
         });
     }
 

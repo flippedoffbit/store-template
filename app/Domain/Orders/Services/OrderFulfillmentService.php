@@ -4,13 +4,16 @@ namespace App\Domain\Orders\Services;
 
 use App\Domain\Downloads\Services\DownloadPermissionService;
 use App\Domain\Inventory\Services\StockReservationService;
+use App\Domain\Marketing\Services\ReferralService;
 use App\Domain\Notifications\Services\NotificationDispatchService;
+use App\Domain\Webhooks\Services\WebhookDispatchService;
 use App\Enums\ActorType;
 use App\Enums\NotificationChannel;
 use App\Enums\OrderEventType;
 use App\Enums\OrderNoteType;
 use App\Enums\OrderStatus;
 use App\Jobs\GenerateOrderInvoiceJob;
+use App\Models\AbandonedCart;
 use App\Models\Payment;
 
 /**
@@ -25,6 +28,8 @@ class OrderFulfillmentService
         private readonly StockReservationService $reservationService,
         private readonly DownloadPermissionService $downloadPermissionService,
         private readonly NotificationDispatchService $notifications,
+        private readonly ReferralService $referrals,
+        private readonly WebhookDispatchService $webhooks,
     ) {}
 
     /**
@@ -56,6 +61,24 @@ class OrderFulfillmentService
 
         $this->notifications->dispatch(NotificationChannel::Mail, $order, 'order_confirmation');
         GenerateOrderInvoiceJob::dispatch($order->id);
+        $this->webhooks->dispatch('order.paid', [
+            'order_id' => $order->id,
+            'number' => $order->number,
+            'status' => $order->status->value,
+            'grand_total_paise' => $order->grand_total_paise->paise(),
+            'currency' => $order->currency,
+        ]);
+
+        $cartId = $order->meta['cart_id'] ?? null;
+
+        if ($cartId !== null) {
+            AbandonedCart::query()
+                ->where('cart_id', $cartId)
+                ->whereNull('recovered_at')
+                ->update(['recovered_order_id' => $order->id, 'recovered_at' => now()]);
+        }
+
+        $this->referrals->rewardIfFirstPaidOrder($order);
     }
 
     public function handlePaymentFailed(Payment $payment): void

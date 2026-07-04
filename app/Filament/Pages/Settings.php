@@ -59,6 +59,11 @@ class Settings extends Page
             ['key' => 'state_code', 'type' => 'string', 'default' => '', 'label' => 'State code', 'required' => false],
             ['key' => 'pincode', 'type' => 'string', 'default' => '', 'label' => 'Pincode', 'required' => false],
         ],
+        'marketing' => [
+            ['key' => 'abandoned_cart_threshold_hours', 'type' => 'integer', 'default' => 3, 'label' => 'Abandoned cart threshold (hours)'],
+            ['key' => 'abandoned_cart_max_reminders', 'type' => 'integer', 'default' => 3, 'label' => 'Max abandoned cart reminders'],
+            ['key' => 'referral_reward_paise', 'type' => 'integer', 'default' => 10000, 'label' => 'Referral reward (paise)'],
+        ],
     ];
 
     public function mount(): void

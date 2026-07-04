@@ -86,6 +86,21 @@ class StoreSettings
         return (string) $this->get('company', 'pincode', '');
     }
 
+    public function abandonedCartThresholdHours(): int
+    {
+        return (int) $this->get('marketing', 'abandoned_cart_threshold_hours', 3);
+    }
+
+    public function abandonedCartMaxReminders(): int
+    {
+        return (int) $this->get('marketing', 'abandoned_cart_max_reminders', 3);
+    }
+
+    public function referralRewardPaise(): int
+    {
+        return (int) $this->get('marketing', 'referral_reward_paise', 10000);
+    }
+
     private function get(string $group, string $key, mixed $default): mixed
     {
         $setting = Setting::query()

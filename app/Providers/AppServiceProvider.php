@@ -56,6 +56,10 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('webhooks', fn (Request $request) => Limit::perMinute(120)->by($request->ip()));
 
+        RateLimiter::for('api', fn (Request $request) => Limit::perMinute(60)->by(
+            $request->attributes->get('apiCredential')?->id ?? $request->ip()
+        ));
+
         Event::listen(function (DiagnosingHealth $event) {
             DB::connection()->getPdo();
             Redis::connection()->ping();

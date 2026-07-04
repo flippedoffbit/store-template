@@ -3,6 +3,7 @@
 namespace App\Domain\Orders\Services;
 
 use App\Domain\Notifications\Services\NotificationDispatchService;
+use App\Domain\Webhooks\Services\WebhookDispatchService;
 use App\Enums\NotificationChannel;
 use App\Models\Shipment;
 
@@ -10,7 +11,10 @@ class ShipmentNotificationService
 {
     private const SHIPPED_STATUSES = ['label_created', 'in_transit', 'out_for_delivery', 'delivered'];
 
-    public function __construct(private readonly NotificationDispatchService $notifications) {}
+    public function __construct(
+        private readonly NotificationDispatchService $notifications,
+        private readonly WebhookDispatchService $webhooks,
+    ) {}
 
     /**
      * Fires once per shipment — idempotency guard lives in
@@ -28,6 +32,13 @@ class ShipmentNotificationService
         }
 
         $this->notifications->dispatch(NotificationChannel::Mail, $shipment->order, 'shipment_tracking', ['shipment_id' => $shipment->id]);
+        $this->webhooks->dispatch('order.shipped', [
+            'order_id' => $shipment->order_id,
+            'shipment_id' => $shipment->id,
+            'carrier' => $shipment->carrier,
+            'tracking_number' => $shipment->tracking_number,
+            'status' => $shipment->status,
+        ]);
 
         $shipment->forceFill([
             'meta' => [...($shipment->meta ?? []), 'tracking_notified_at' => now()->toIso8601String()],

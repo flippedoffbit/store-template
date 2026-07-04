@@ -5,6 +5,7 @@
         ['route' => 'account.profile', 'label' => 'Profile', 'active' => request()->routeIs('account.profile')],
         ['route' => 'account.addresses', 'label' => 'Addresses', 'active' => request()->routeIs('account.addresses')],
         ['route' => 'account.wishlist', 'label' => 'Wishlist', 'active' => request()->routeIs('account.wishlist')],
+        ['route' => 'account.referrals', 'label' => 'Refer a friend', 'active' => request()->routeIs('account.referrals')],
     ];
 @endphp
 

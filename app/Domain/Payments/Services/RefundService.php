@@ -6,6 +6,7 @@ use App\Domain\Inventory\Services\StockReservationService;
 use App\Domain\Notifications\Services\NotificationDispatchService;
 use App\Domain\Payments\Drivers\PaymentGatewayRegistry;
 use App\Domain\Payments\StateMachine\RefundStateMachine;
+use App\Domain\Webhooks\Services\WebhookDispatchService;
 use App\Enums\ActorType;
 use App\Enums\NotificationChannel;
 use App\Enums\RefundState;
@@ -25,6 +26,7 @@ class RefundService
         private readonly RefundStateMachine $machine,
         private readonly StockReservationService $reservationService,
         private readonly NotificationDispatchService $notifications,
+        private readonly WebhookDispatchService $webhooks,
     ) {}
 
     /**
@@ -98,6 +100,11 @@ class RefundService
             }
 
             $this->notifications->dispatch(NotificationChannel::Mail, $order, 'refund_processed', ['refund_id' => $refund->id]);
+            $this->webhooks->dispatch('refund.processed', [
+                'refund_id' => $refund->id,
+                'order_id' => $order->id,
+                'amount_paise' => $amount->paise(),
+            ]);
         }
 
         return $refund;

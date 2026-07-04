@@ -2,10 +2,12 @@
 
 namespace App\Livewire\Storefront;
 
+use App\Enums\StockNotificationStatus;
 use App\Livewire\Concerns\HasCart;
 use App\Models\AttributeValue;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Models\StockNotification;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
@@ -51,9 +53,14 @@ class ProductVariantPicker extends Component
 
     public int $quantity = 1;
 
+    public string $notifyEmail = '';
+
+    public bool $notifySubmitted = false;
+
     public function mount(Product $product): void
     {
         $this->product = $product;
+        $this->notifyEmail = auth()->user()?->email ?? '';
 
         $variants = $product->variants()
             ->where('is_active', true)
@@ -234,6 +241,26 @@ class ProductVariantPicker extends Component
         }
 
         $this->dispatch('cart-updated');
+    }
+
+    public function subscribeToStock(): void
+    {
+        $this->validate(['notifyEmail' => 'required|email']);
+
+        $variantData = $this->selectedVariant;
+
+        abort_unless($variantData, 422);
+
+        StockNotification::firstOrCreate(
+            [
+                'product_variant_id' => $variantData['variant_id'],
+                'email' => $this->notifyEmail,
+                'status' => StockNotificationStatus::Pending,
+            ],
+            ['user_id' => auth()->id()],
+        );
+
+        $this->notifySubmitted = true;
     }
 
     public function render()

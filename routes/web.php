@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Controllers\DownloadController;
+use App\Http\Controllers\NewsletterUnsubscribeController;
 use App\Http\Controllers\OrderInvoiceController;
+use App\Http\Controllers\RecoverAbandonedCartController;
 use App\Http\Controllers\RobotsController;
 use App\Http\Controllers\SitemapController;
 use App\Livewire\Storefront\Account\Addresses;
@@ -9,6 +11,7 @@ use App\Livewire\Storefront\Account\OrderHistory;
 use App\Livewire\Storefront\Account\OrderShow as AccountOrderShow;
 use App\Livewire\Storefront\Account\Overview as AccountOverview;
 use App\Livewire\Storefront\Account\Profile;
+use App\Livewire\Storefront\Account\Referrals;
 use App\Livewire\Storefront\Account\WishlistPage;
 use App\Livewire\Storefront\Auth\ForgotPassword;
 use App\Livewire\Storefront\Auth\Login;
@@ -46,6 +49,7 @@ Route::get('/pages/{page:slug}', PageShow::class)->name('pages.show');
 Route::get('/faqs', Faqs::class)->name('faqs');
 
 Route::get('/cart', CartPage::class)->name('cart');
+Route::get('/cart/recover/{abandonedCart}', RecoverAbandonedCartController::class)->name('cart.recover');
 Route::get('/checkout', Checkout::class)->name('checkout');
 Route::get('/orders/{order:ulid}/confirmation', OrderConfirmation::class)->name('orders.confirmation');
 
@@ -64,10 +68,13 @@ Route::middleware('auth')->prefix('account')->name('account.')->group(function (
     Route::get('/profile', Profile::class)->name('profile');
     Route::get('/addresses', Addresses::class)->name('addresses');
     Route::get('/wishlist', WishlistPage::class)->name('wishlist');
+    Route::get('/referrals', Referrals::class)->name('referrals');
     Route::post('/logout', Logout::class)->name('logout');
 });
 
 Route::get('/downloads/{accessToken}', DownloadController::class)->name('downloads.show');
+
+Route::get('/newsletter/unsubscribe/{subscriber}', NewsletterUnsubscribeController::class)->name('newsletter.unsubscribe');
 
 Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
 Route::get('/robots.txt', RobotsController::class)->name('robots');

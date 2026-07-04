@@ -2,10 +2,14 @@
 
 namespace App\Livewire\Storefront\Auth;
 
+use App\Domain\Marketing\Services\ReferralService;
+use App\Enums\ReferralStatus;
+use App\Models\Referral;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rules\Password;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Url;
 use Livewire\Attributes\Validate;
 use Livewire\Component;
 
@@ -21,6 +25,9 @@ class Register extends Component
     public string $password = '';
 
     public string $password_confirmation = '';
+
+    #[Url(as: 'ref')]
+    public string $ref = '';
 
     protected function rules(): array
     {
@@ -42,6 +49,14 @@ class Register extends Component
         Auth::login($user);
 
         session()->regenerate();
+
+        if ($this->ref !== '') {
+            $referral = Referral::query()->where('code', $this->ref)->where('status', ReferralStatus::Pending)->first();
+
+            if ($referral !== null) {
+                app(ReferralService::class)->linkSignup($referral, $user);
+            }
+        }
 
         return redirect()->route('home');
     }

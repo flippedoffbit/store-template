@@ -3,9 +3,12 @@
 namespace App\Jobs;
 
 use App\Enums\NotificationLogStatus;
+use App\Mail\AbandonedCartReminderMail;
 use App\Mail\AdminAlertMail;
+use App\Mail\BackInStockMail;
 use App\Mail\OrderConfirmationMail;
 use App\Mail\PaymentFailedMail;
+use App\Mail\ReferralInviteMail;
 use App\Mail\RefundProcessedMail;
 use App\Mail\ShipmentTrackingMail;
 use App\Models\NotificationLog;
@@ -69,6 +72,9 @@ class SendTransactionalMailJob implements ShouldQueue
             'refund_processed' => new RefundProcessedMail($notifiable, Refund::findOrFail($log->payload['refund_id'])),
             'admin_manual_review' => new AdminAlertMail('Payment escalated to manual review', $notifiable, $log->payload),
             'admin_import_failure' => new AdminAlertMail('Import batch failed', $notifiable, $log->payload),
+            'abandoned_cart_reminder' => new AbandonedCartReminderMail($notifiable),
+            'back_in_stock' => new BackInStockMail($notifiable),
+            'referral_invite' => new ReferralInviteMail($notifiable),
             default => throw new RuntimeException("Unknown notification type \"{$log->type}\"."),
         };
     }

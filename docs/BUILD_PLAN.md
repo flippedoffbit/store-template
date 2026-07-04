@@ -1,6 +1,6 @@
 # E-Commerce Platform — Build Plan & Database Schema
 
-> **Status:** Phase 0 (foundation), Phase 1 (commerce domain schema), Phase 2 (pricing/tax/shipping/coupon engines), Phase 3 (payment layer + FakeGateway), Phase 4 (orders, inventory reservations, checkout orchestration), Phase 4.5 (digital goods & subscriptions, feature-flagged), Phase 5 (Filament admin), and Phase 6 (theme system + default theme + THEME_GUIDE.md) complete. Next: Phase 7 (import pipeline).
+> **Status:** All phases complete — Phase 0 (foundation), Phase 1 (commerce domain schema), Phase 2 (pricing/tax/shipping/coupon engines), Phase 3 (payment layer + FakeGateway), Phase 4 (orders, inventory reservations, checkout orchestration), Phase 4.5 (digital goods & subscriptions, feature-flagged), Phase 5 (Filament admin), Phase 6 (theme system + default theme + THEME_GUIDE.md), Phase 7 (import pipeline), Phase 8 (notifications, SEO, invoices, health, polish), and Phase 8.5 (marketing, retention & developer API). Remaining work is limited to the deliberately-deferred bolt-ons in §5 (multi-vendor, memberships, bookings, etc.) — say the word if any of those become in-scope.
 > **Last updated:** 2026-07-04
 
 ---

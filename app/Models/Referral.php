@@ -4,11 +4,14 @@ namespace App\Models;
 
 use App\Enums\ReferralStatus;
 use App\Support\MoneyCast;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Referral extends Model
 {
+    use HasFactory;
+
     protected $guarded = [];
 
     protected function casts(): array

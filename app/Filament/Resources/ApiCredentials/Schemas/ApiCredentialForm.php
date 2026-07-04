@@ -22,17 +22,21 @@ class ApiCredentialForm
                     ->required(),
                 TextInput::make('key_id')
                     ->label('Key ID')
-                    ->required(fn (string $operation) => $operation === 'create')
                     ->disabled(fn (string $operation) => $operation === 'edit')
-                    ->helperText('Public identifier — fixed once the credential is created.'),
-                // The hash is write-only: it is never re-displayed, and cannot
-                // be changed after creation (revoke and issue a new credential
-                // instead).
-                TextInput::make('secret_hash')
-                    ->label('Secret hash')
+                    ->helperText(fn (string $operation) => $operation === 'create'
+                        ? 'Leave blank to auto-generate. Fixed once the credential is created.'
+                        : 'Public identifier — fixed once the credential is created.'),
+                // Plaintext, never persisted directly: CreateApiCredential's
+                // mutateFormDataBeforeCreate() reads this, hashes it into
+                // secret_hash, and strips it from the data before the model
+                // is created — it can never be retrieved again after
+                // afterCreate() shows it once (revoke and issue a new
+                // credential instead).
+                TextInput::make('secret')
                     ->password()
-                    ->required()
-                    ->visible(fn (string $operation) => $operation === 'create'),
+                    ->revealable()
+                    ->visible(fn (string $operation) => $operation === 'create')
+                    ->helperText('Leave blank to auto-generate a secure secret. Shown once after saving — copy it immediately.'),
                 TagsInput::make('permissions')
                     ->placeholder('Add a permission, e.g. orders.read'),
                 DateTimePicker::make('last_used_at')
