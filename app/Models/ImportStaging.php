@@ -4,11 +4,20 @@ namespace App\Models;
 
 use App\Enums\ImportStagingStatus;
 use App\Support\MoneyCast;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ImportStaging extends Model
 {
+    use HasFactory;
+
+    /**
+     * Eloquent's default pluralization would guess "import_stagings" — the
+     * migration names the table "import_staging" (singular).
+     */
+    protected $table = 'import_staging';
+
     protected $guarded = [];
 
     protected function casts(): array

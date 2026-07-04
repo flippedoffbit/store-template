@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Domain\Imports\Contracts\TextRewriter;
+use App\Domain\Imports\Drivers\NullTextRewriter;
 use App\Domain\Storefront\Services\CartResolver;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Database\Events\ConnectionEstablished;
@@ -16,7 +18,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(TextRewriter::class, NullTextRewriter::class);
     }
 
     /**
