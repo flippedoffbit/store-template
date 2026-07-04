@@ -30,11 +30,12 @@ class Settings extends Page
     public ?array $data = [];
 
     /**
-     * @var array<string, array<int, array{key: string, type: string, default: mixed, label: string, options?: array<string, string>}>>
+     * @var array<string, array<int, array{key: string, type: string, default: mixed, label: string, options?: array<string, string>, required?: bool}>>
      */
     private const FIELDS = [
         'store' => [
             ['key' => 'checkout_reservation_minutes', 'type' => 'integer', 'default' => 30, 'label' => 'Checkout reservation window (minutes)'],
+            ['key' => 'admin_alert_email', 'type' => 'string', 'default' => '', 'label' => 'Admin alert email', 'required' => false],
         ],
         'tax' => [
             ['key' => 'home_state_code', 'type' => 'string', 'default' => '27', 'label' => 'Home state code'],
@@ -48,6 +49,15 @@ class Settings extends Page
         ],
         'theme' => [
             ['key' => 'active', 'type' => 'string', 'default' => 'default', 'label' => 'Active theme'],
+        ],
+        'company' => [
+            ['key' => 'name', 'type' => 'string', 'default' => '', 'label' => 'Company name', 'required' => false],
+            ['key' => 'gstin', 'type' => 'string', 'default' => '', 'label' => 'GSTIN', 'required' => false],
+            ['key' => 'address_line1', 'type' => 'string', 'default' => '', 'label' => 'Address line 1', 'required' => false],
+            ['key' => 'address_line2', 'type' => 'string', 'default' => '', 'label' => 'Address line 2', 'required' => false],
+            ['key' => 'city', 'type' => 'string', 'default' => '', 'label' => 'City', 'required' => false],
+            ['key' => 'state_code', 'type' => 'string', 'default' => '', 'label' => 'State code', 'required' => false],
+            ['key' => 'pincode', 'type' => 'string', 'default' => '', 'label' => 'Pincode', 'required' => false],
         ],
     ];
 
@@ -103,6 +113,7 @@ class Settings extends Page
     private function makeField(string $group, array $field): TextInput|Toggle|Select
     {
         $name = "{$group}.{$field['key']}";
+        $required = $field['required'] ?? true;
 
         if ($group === 'theme' && $field['key'] === 'active') {
             $themes = ActiveTheme::availableThemes();
@@ -116,8 +127,8 @@ class Settings extends Page
 
         return match ($field['type']) {
             'boolean' => Toggle::make($name)->label($field['label']),
-            'integer' => TextInput::make($name)->label($field['label'])->numeric()->required(),
-            default => TextInput::make($name)->label($field['label'])->required(),
+            'integer' => TextInput::make($name)->label($field['label'])->numeric()->required($required),
+            default => TextInput::make($name)->label($field['label'])->required($required),
         };
     }
 

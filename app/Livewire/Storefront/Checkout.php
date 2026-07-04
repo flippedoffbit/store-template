@@ -10,6 +10,7 @@ use App\Models\Address;
 use App\Models\Coupon;
 use App\Models\PaymentGateway;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -197,6 +198,16 @@ class Checkout extends Component
 
     public function placeOrder(CheckoutService $checkoutService): void
     {
+        $rateLimitKey = 'checkout-place-order:'.(auth()->id() ?? request()->ip());
+
+        if (RateLimiter::tooManyAttempts($rateLimitKey, 5)) {
+            session()->flash('error', 'Too many attempts. Please wait '.RateLimiter::availableIn($rateLimitKey).' seconds and try again.');
+
+            return;
+        }
+
+        RateLimiter::hit($rateLimitKey, 60);
+
         $this->validate([...$this->addressRules(), 'paymentGatewayId' => 'required|exists:payment_gateways,id']);
 
         $gateway = PaymentGateway::query()->findOrFail($this->paymentGatewayId);

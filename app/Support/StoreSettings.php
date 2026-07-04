@@ -46,6 +46,46 @@ class StoreSettings
         return (int) $this->get('payment', 'ttl_minutes', 20);
     }
 
+    public function adminAlertEmail(): string
+    {
+        return (string) $this->get('store', 'admin_alert_email', config('mail.from.address'));
+    }
+
+    public function companyName(): string
+    {
+        return (string) $this->get('company', 'name', config('app.name'));
+    }
+
+    public function companyGstin(): ?string
+    {
+        return $this->get('company', 'gstin', null);
+    }
+
+    public function companyAddressLine1(): string
+    {
+        return (string) $this->get('company', 'address_line1', '');
+    }
+
+    public function companyAddressLine2(): ?string
+    {
+        return $this->get('company', 'address_line2', null);
+    }
+
+    public function companyCity(): string
+    {
+        return (string) $this->get('company', 'city', '');
+    }
+
+    public function companyStateCode(): string
+    {
+        return (string) $this->get('company', 'state_code', $this->homeStateCode());
+    }
+
+    public function companyPincode(): string
+    {
+        return (string) $this->get('company', 'pincode', '');
+    }
+
     private function get(string $group, string $key, mixed $default): mixed
     {
         $setting = Setting::query()

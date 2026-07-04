@@ -19,6 +19,9 @@ class PageShow extends Component
 
     public function render()
     {
-        return view('theme::pages.page-show');
+        return view('theme::pages.page-show')->layout('theme::layouts.app', [
+            'title' => $this->page->meta_title ?? $this->page->title,
+            'metaDescription' => $this->page->meta_description,
+        ]);
     }
 }

@@ -3,9 +3,11 @@
 namespace App\Domain\Payments\Services;
 
 use App\Domain\Inventory\Services\StockReservationService;
+use App\Domain\Notifications\Services\NotificationDispatchService;
 use App\Domain\Payments\Drivers\PaymentGatewayRegistry;
 use App\Domain\Payments\StateMachine\RefundStateMachine;
 use App\Enums\ActorType;
+use App\Enums\NotificationChannel;
 use App\Enums\RefundState;
 use App\Enums\RefundVerificationStatus;
 use App\Models\OrderItem;
@@ -22,6 +24,7 @@ class RefundService
         private readonly PaymentGatewayRegistry $registry,
         private readonly RefundStateMachine $machine,
         private readonly StockReservationService $reservationService,
+        private readonly NotificationDispatchService $notifications,
     ) {}
 
     /**
@@ -93,6 +96,8 @@ class RefundService
                     $this->reservationService->restock(OrderItem::findOrFail($item['order_item_id']), $item['quantity'], 'refund');
                 }
             }
+
+            $this->notifications->dispatch(NotificationChannel::Mail, $order, 'refund_processed', ['refund_id' => $refund->id]);
         }
 
         return $refund;

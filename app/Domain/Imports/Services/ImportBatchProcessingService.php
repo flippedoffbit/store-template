@@ -6,11 +6,14 @@ use App\Domain\Imports\Contracts\NormalizedRow;
 use App\Domain\Imports\Contracts\ProductImportSourceDriver;
 use App\Domain\Imports\Contracts\TextRewriter;
 use App\Domain\Imports\Drivers\ImportSourceDriverRegistry;
+use App\Domain\Notifications\Services\NotificationDispatchService;
 use App\Enums\ImportBatchStatus;
 use App\Enums\ImportStagingStatus;
+use App\Enums\NotificationChannel;
 use App\Models\ImportBatch;
 use App\Models\ImportSource;
 use App\Models\ImportStaging;
+use App\Support\StoreSettings;
 use Throwable;
 
 class ImportBatchProcessingService
@@ -20,6 +23,8 @@ class ImportBatchProcessingService
         private readonly PriceRuleCalculator $priceCalculator,
         private readonly DuplicateDetector $duplicates,
         private readonly TextRewriter $rewriter,
+        private readonly NotificationDispatchService $notifications,
+        private readonly StoreSettings $settings,
     ) {}
 
     public function run(ImportSource $source, ?int $actorId = null): ImportBatch
@@ -56,6 +61,13 @@ class ImportBatchProcessingService
                 'error' => $e->getMessage(),
                 'finished_at' => now(),
             ]);
+
+            $this->notifications->dispatch(
+                NotificationChannel::Mail,
+                $batch,
+                'admin_import_failure',
+                ['to' => $this->settings->adminAlertEmail(), 'import_source_id' => $source->id, 'error' => $e->getMessage()]
+            );
         }
 
         return $batch->fresh();

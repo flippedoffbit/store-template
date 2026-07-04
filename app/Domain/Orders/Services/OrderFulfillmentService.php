@@ -4,10 +4,13 @@ namespace App\Domain\Orders\Services;
 
 use App\Domain\Downloads\Services\DownloadPermissionService;
 use App\Domain\Inventory\Services\StockReservationService;
+use App\Domain\Notifications\Services\NotificationDispatchService;
 use App\Enums\ActorType;
+use App\Enums\NotificationChannel;
 use App\Enums\OrderEventType;
 use App\Enums\OrderNoteType;
 use App\Enums\OrderStatus;
+use App\Jobs\GenerateOrderInvoiceJob;
 use App\Models\Payment;
 
 /**
@@ -21,6 +24,7 @@ class OrderFulfillmentService
     public function __construct(
         private readonly StockReservationService $reservationService,
         private readonly DownloadPermissionService $downloadPermissionService,
+        private readonly NotificationDispatchService $notifications,
     ) {}
 
     /**
@@ -49,6 +53,9 @@ class OrderFulfillmentService
             'data' => ['payment_id' => $payment->id],
             'created_at' => now(),
         ]);
+
+        $this->notifications->dispatch(NotificationChannel::Mail, $order, 'order_confirmation');
+        GenerateOrderInvoiceJob::dispatch($order->id);
     }
 
     public function handlePaymentFailed(Payment $payment): void
@@ -79,5 +86,7 @@ class OrderFulfillmentService
             'is_system' => true,
             'created_at' => now(),
         ]);
+
+        $this->notifications->dispatch(NotificationChannel::Mail, $order, 'payment_failed', ['payment_id' => $payment->id]);
     }
 }

@@ -1,6 +1,9 @@
 <?php
 
 use App\Http\Controllers\DownloadController;
+use App\Http\Controllers\OrderInvoiceController;
+use App\Http\Controllers\RobotsController;
+use App\Http\Controllers\SitemapController;
 use App\Livewire\Storefront\Account\Addresses;
 use App\Livewire\Storefront\Account\OrderHistory;
 use App\Livewire\Storefront\Account\OrderShow as AccountOrderShow;
@@ -57,6 +60,7 @@ Route::middleware('auth')->prefix('account')->name('account.')->group(function (
     Route::get('/', AccountOverview::class)->name('overview');
     Route::get('/orders', OrderHistory::class)->name('orders');
     Route::get('/orders/{order:ulid}', AccountOrderShow::class)->name('orders.show');
+    Route::get('/orders/{order:ulid}/invoice', OrderInvoiceController::class)->name('orders.invoice');
     Route::get('/profile', Profile::class)->name('profile');
     Route::get('/addresses', Addresses::class)->name('addresses');
     Route::get('/wishlist', WishlistPage::class)->name('wishlist');
@@ -64,3 +68,6 @@ Route::middleware('auth')->prefix('account')->name('account.')->group(function (
 });
 
 Route::get('/downloads/{accessToken}', DownloadController::class)->name('downloads.show');
+
+Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
+Route::get('/robots.txt', RobotsController::class)->name('robots');

@@ -16,6 +16,12 @@
             </div>
             <p class="mt-1 text-sm text-gray-500">Placed on {{ $order->created_at->format('d M Y, h:i A') }}</p>
 
+            @if ($order->meta['invoice_path'] ?? null)
+                <p class="mt-2">
+                    <a href="{{ route('account.orders.invoice', $order) }}" class="text-sm font-medium text-gray-900 hover:underline">Download invoice</a>
+                </p>
+            @endif
+
             <div class="mt-6 rounded-lg border border-gray-200 bg-white shadow-sm">
                 <table class="min-w-full divide-y divide-gray-200">
                     <thead class="bg-gray-50">

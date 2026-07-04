@@ -2,12 +2,14 @@
 
 use App\Http\Controllers\PaymentProxyWebhookController;
 use App\Http\Controllers\PaymentWebhookController;
+use App\Models\Redirect;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Support\Facades\Route;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -21,9 +23,9 @@ return Application::configure(basePath: dirname(__DIR__))
             // {proxy:code} still resolve via route-model binding (it's
             // normally supplied by the web/api middleware groups).
             Route::post('/webhooks/gateways/{gateway:code}', PaymentWebhookController::class)
-                ->middleware(SubstituteBindings::class);
+                ->middleware([SubstituteBindings::class, 'throttle:webhooks']);
             Route::post('/webhooks/proxies/{proxy:code}', PaymentProxyWebhookController::class)
-                ->middleware(SubstituteBindings::class);
+                ->middleware([SubstituteBindings::class, 'throttle:webhooks']);
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
@@ -33,4 +35,26 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*'),
         );
+
+        // Legacy/retired URLs resolve here before falling through to the
+        // normal 404 — middleware can't run this check since the 404 is
+        // only known once routing has already failed to match.
+        $exceptions->render(function (NotFoundHttpException $e, Request $request) {
+            if (! $request->isMethod('GET')) {
+                return null;
+            }
+
+            $redirect = Redirect::query()
+                ->where('from_path', ltrim($request->path(), '/'))
+                ->where('is_active', true)
+                ->first();
+
+            if ($redirect === null) {
+                return null;
+            }
+
+            $redirect->increment('hits');
+
+            return redirect($redirect->to_path, $redirect->status_code);
+        });
     })->create();

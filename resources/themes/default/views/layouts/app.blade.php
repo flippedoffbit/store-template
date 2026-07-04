@@ -4,6 +4,15 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $title ?? config('app.name', 'Store') }}</title>
+    @isset($metaDescription)<meta name="description" content="{{ $metaDescription }}">@endisset
+    <link rel="canonical" href="{{ $canonical ?? url()->current() }}">
+
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="{{ $title ?? config('app.name', 'Store') }}">
+    <meta property="og:url" content="{{ $canonical ?? url()->current() }}">
+    @isset($metaDescription)<meta property="og:description" content="{{ $metaDescription }}">@endisset
+    @isset($ogImage)<meta property="og:image" content="{{ $ogImage }}">@endisset
+    @isset($jsonLd)<script type="application/ld+json">{!! json_encode($jsonLd, JSON_UNESCAPED_SLASHES) !!}</script>@endisset
 
     @vite(app(\App\Support\ActiveTheme::class)->viteEntries())
     @livewireStyles

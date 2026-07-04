@@ -5,6 +5,7 @@ namespace App\Livewire\Storefront;
 use App\Enums\NewsletterStatus;
 use App\Models\NewsletterSubscriber;
 use App\Models\PageSection;
+use App\Support\Seo\JsonLd;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -41,6 +42,8 @@ class Home extends Component
 
     public function render()
     {
-        return view('theme::pages.home');
+        return view('theme::pages.home')->layout('theme::layouts.app', [
+            'jsonLd' => JsonLd::organization(),
+        ]);
     }
 }

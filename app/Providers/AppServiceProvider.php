@@ -6,10 +6,18 @@ use App\Domain\Imports\Contracts\TextRewriter;
 use App\Domain\Imports\Drivers\NullTextRewriter;
 use App\Domain\Storefront\Services\CartResolver;
 use Illuminate\Auth\Events\Login;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Events\ConnectionEstablished;
+use Illuminate\Foundation\Events\DiagnosingHealth;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Pennant\Feature;
+use RuntimeException;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -43,6 +51,20 @@ class AppServiceProvider extends ServiceProvider
 
             if ($guestToken) {
                 app(CartResolver::class)->mergeGuestCartIntoUser($guestToken, $event->user);
+            }
+        });
+
+        RateLimiter::for('webhooks', fn (Request $request) => Limit::perMinute(120)->by($request->ip()));
+
+        Event::listen(function (DiagnosingHealth $event) {
+            DB::connection()->getPdo();
+            Redis::connection()->ping();
+
+            $depth = Queue::connection()->size();
+            $threshold = config('health.queue_depth_threshold');
+
+            if ($depth > $threshold) {
+                throw new RuntimeException("Queue depth ({$depth}) exceeds threshold ({$threshold}).");
             }
         });
     }

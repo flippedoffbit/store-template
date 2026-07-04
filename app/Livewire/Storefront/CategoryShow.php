@@ -53,6 +53,9 @@ class CategoryShow extends Component
 
     public function render()
     {
-        return view('theme::pages.category-show');
+        return view('theme::pages.category-show')->layout('theme::layouts.app', [
+            'title' => $this->category->meta_title ?? $this->category->name,
+            'metaDescription' => $this->category->meta_description,
+        ]);
     }
 }
