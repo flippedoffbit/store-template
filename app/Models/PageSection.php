@@ -3,10 +3,13 @@
 namespace App\Models;
 
 use App\Enums\PageSectionType;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class PageSection extends Model
 {
+    use HasFactory;
+
     protected $guarded = [];
 
     protected function casts(): array
