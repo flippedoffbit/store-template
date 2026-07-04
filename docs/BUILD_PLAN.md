@@ -1,6 +1,6 @@
 # E-Commerce Platform — Build Plan & Database Schema
 
-> **Status:** §6 defaults signed off. Phase 0 (foundation & guardrails) complete. Next: Phase 1 (commerce domain schema).
+> **Status:** Phase 0 (foundation) and Phase 1 (commerce domain schema) complete. Next: Phase 2 (pricing/tax/shipping/coupon engines).
 > **Last updated:** 2026-07-04
 
 ---
