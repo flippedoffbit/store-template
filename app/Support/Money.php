@@ -61,6 +61,15 @@ final class Money
         return new self(-$this->paise);
     }
 
+    /**
+     * Scale by an exact integer factor (e.g. line quantity) — safe because
+     * paise are already the smallest unit, so no rounding is involved.
+     */
+    public function multiply(int $factor): self
+    {
+        return new self($this->paise * $factor);
+    }
+
     public function abs(): self
     {
         return new self(abs($this->paise));

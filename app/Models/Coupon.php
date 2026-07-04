@@ -4,13 +4,21 @@ namespace App\Models;
 
 use App\Enums\CouponAppliesTo;
 use App\Enums\CouponType;
+use App\Support\MoneyCast;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 class Coupon extends Model
 {
-    use HasFactory;
+    use HasFactory, LogsActivity;
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()->logOnlyDirty();
+    }
 
     protected $guarded = [];
 
@@ -19,6 +27,10 @@ class Coupon extends Model
         return [
             'type' => CouponType::class,
             'applies_to' => CouponAppliesTo::class,
+            // `value` is intentionally uncast: bps for percentage coupons, paise for fixed —
+            // interpreted contextually by the matching DiscountStrategy.
+            'min_cart_subtotal_paise' => MoneyCast::class,
+            'max_discount_paise' => MoneyCast::class,
             'is_stackable' => 'boolean',
             'is_individual_use' => 'boolean',
             'exclude_sale_items' => 'boolean',

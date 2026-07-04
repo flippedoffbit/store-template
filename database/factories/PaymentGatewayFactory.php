@@ -13,7 +13,7 @@ class PaymentGatewayFactory extends Factory
     public function definition(): array
     {
         return [
-            'code' => 'fake',
+            'code' => 'fake-'.fake()->unique()->numberBetween(1000, 999999),
             'driver' => 'fake',
             'display_name' => 'Fake Gateway',
             'is_enabled' => true,

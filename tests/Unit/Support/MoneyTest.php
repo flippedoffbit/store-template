@@ -46,6 +46,12 @@ test('multiplyByBps applies GST-style rates with half-up rounding', function () 
     expect(Money::ofPaise(-10000)->multiplyByBps(1800)->paise())->toBe(-1800);
 });
 
+test('multiply scales by an exact integer factor', function () {
+    expect(Money::ofPaise(29900)->multiply(3)->paise())->toBe(89700)
+        ->and(Money::ofPaise(-500)->multiply(2)->paise())->toBe(-1000)
+        ->and(Money::ofPaise(100)->multiply(0)->paise())->toBe(0);
+});
+
 test('comparisons', function () {
     $a = Money::ofPaise(100);
     $b = Money::ofPaise(200);

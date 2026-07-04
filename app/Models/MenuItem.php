@@ -32,4 +32,18 @@ class MenuItem extends Model
     {
         return $this->hasMany(self::class, 'parent_id');
     }
+
+    /**
+     * `link_target` means something different per `link_type`: a raw URL,
+     * or a slug to resolve against the matching storefront route.
+     */
+    public function resolvedUrl(): string
+    {
+        return match ($this->link_type) {
+            MenuItemLinkType::Url => $this->link_target,
+            MenuItemLinkType::Category => route('category.show', ['category' => $this->link_target]),
+            MenuItemLinkType::Page => route('pages.show', ['page' => $this->link_target]),
+            MenuItemLinkType::Product => route('product.show', ['product' => $this->link_target]),
+        };
+    }
 }

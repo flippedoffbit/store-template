@@ -1,0 +1,54 @@
+<?php
+
+namespace App\Filament\Resources\AttributeValues;
+
+use App\Filament\Resources\AttributeValues\Pages\CreateAttributeValue;
+use App\Filament\Resources\AttributeValues\Pages\EditAttributeValue;
+use App\Filament\Resources\AttributeValues\Pages\ListAttributeValues;
+use App\Filament\Resources\AttributeValues\Schemas\AttributeValueForm;
+use App\Filament\Resources\AttributeValues\Tables\AttributeValuesTable;
+use App\Filament\Resources\Concerns\RoleGatedAccess;
+use App\Models\AttributeValue;
+use BackedEnum;
+use Filament\Resources\Resource;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Table;
+use UnitEnum;
+
+class AttributeValueResource extends Resource
+{
+    use RoleGatedAccess;
+
+    protected static ?string $model = AttributeValue::class;
+
+    protected static string|UnitEnum|null $navigationGroup = 'Catalog';
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+
+    public static function form(Schema $schema): Schema
+    {
+        return AttributeValueForm::configure($schema);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return AttributeValuesTable::configure($table);
+    }
+
+    public static function getRelations(): array
+    {
+        return [
+            //
+        ];
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => ListAttributeValues::route('/'),
+            'create' => CreateAttributeValue::route('/create'),
+            'edit' => EditAttributeValue::route('/{record}/edit'),
+        ];
+    }
+}

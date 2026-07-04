@@ -1,6 +1,6 @@
 # E-Commerce Platform — Build Plan & Database Schema
 
-> **Status:** Phase 0 (foundation) and Phase 1 (commerce domain schema) complete. Next: Phase 2 (pricing/tax/shipping/coupon engines).
+> **Status:** Phase 0 (foundation), Phase 1 (commerce domain schema), Phase 2 (pricing/tax/shipping/coupon engines), Phase 3 (payment layer + FakeGateway), Phase 4 (orders, inventory reservations, checkout orchestration), Phase 4.5 (digital goods & subscriptions, feature-flagged), Phase 5 (Filament admin), and Phase 6 (theme system + default theme + THEME_GUIDE.md) complete. Next: Phase 7 (import pipeline).
 > **Last updated:** 2026-07-04
 
 ---
@@ -137,7 +137,7 @@ This is the WooCommerce global-attributes + per-product-variations model, with s
 
 ### 4.8 Orders
 
-**`orders`** — `id`, `ulid`⚿, `number`⚿, `user_id`(FK, nullable=guest), `email`, `phone`, `status`(pending|awaiting_payment|paid|processing|shipped|delivered|cancelled|refunded|partially_refunded), `currency`, `items_subtotal_paise`, `discount_total_paise`, `shipping_total_paise`, `tax_total_paise`, `fee_total_paise`, `grand_total_paise`, `paid_total_paise`, `refunded_total_paise`, `coupon_id`(FK), `coupon_code`(snapshot), `shipping_method`(snapshot), `created_via`(storefront|admin|api|import|subscription), `is_editable`, `customer_note`, `gift_message`, `parent_order_id`(FK — renewals/split), `placed_at`, `cancelled_at`, `notes`, `meta`(json), softDeletes.
+**`orders`** — `id`, `ulid`⚿, `number`⚿, `user_id`(FK, nullable=guest), `email`, `phone`, `status`(pending|awaiting_payment|paid|processing|shipped|delivered|cancelled|refunded|partially_refunded), `currency`, `items_subtotal_paise`, `discount_total_paise`, `shipping_total_paise`, `tax_total_paise`, `fee_total_paise`, `grand_total_paise`, `paid_total_paise`, `refunded_total_paise`, `coupon_id`(FK), `coupon_code`(snapshot), `shipping_method`(snapshot), `created_via`(storefront|admin|api|import|subscription), `is_editable`, `customer_note`, `gift_message`, `parent_order_id`(FK — renewals/split), `pickup_location_id`(FK, nullable — Phase 4), `delivery_slot_id`(FK, nullable — Phase 4), `placed_at`, `cancelled_at`, `notes`, `meta`(json), softDeletes.
 **`order_items`** — `id`, `order_id`(FK), `product_id`(FK nullable), `product_variant_id`(FK nullable), `name`, `variant_name`, `sku`, `image_path`, `hsn_code`, `unit_price_paise`, `quantity`, `line_subtotal_paise`, `discount_paise`, `tax_rate_bps`, `tax_paise`, `cgst_paise`, `sgst_paise`, `igst_paise`, `line_total_paise`, `attributes_snapshot`(json). **All product data snapshotted — later price/name/attr changes never touch past orders.**
 **`order_addresses`** — `id`, `order_id`(FK), `type`(billing|shipping), snapshot: `name,line1,line2,city,state,state_code,pincode,country,phone,gstin`.
 **`order_fees`** — `id`, `order_id`(FK), `name`, `amount_paise`, `tax_paise`, `taxable`.

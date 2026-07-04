@@ -152,6 +152,16 @@ class CatalogSeeder extends Seeder
             'supports_webhooks' => false,
             'supports_polling' => true,
         ]);
+
+        PaymentGateway::create([
+            'code' => 'cod',
+            'driver' => 'cod',
+            'display_name' => 'Cash on Delivery',
+            'is_enabled' => true,
+            'mode' => 'live',
+            'supports_webhooks' => false,
+            'supports_polling' => false,
+        ]);
     }
 
     private function seedAttributes(): void

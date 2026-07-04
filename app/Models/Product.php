@@ -15,10 +15,47 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Laravel\Scout\Searchable;
+use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 class Product extends Model
 {
-    use HasFactory, HasUlids, SoftDeletes;
+    use HasFactory, HasUlids, LogsActivity, Searchable, SoftDeletes;
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()->logOnlyDirty();
+    }
+
+    /**
+     * Keys here must be literal `products` table columns: the configured
+     * `database` Scout driver (see BUILD_PLAN.md §"Search") builds its
+     * search query as a `LIKE` filter directly against these column names,
+     * so relation-derived values (brand name, category names) can't be
+     * included here without breaking the query — surface those via a
+     * dedicated filter/join instead if needed later.
+     *
+     * @return array<string, mixed>
+     */
+    public function toSearchableArray(): array
+    {
+        return [
+            'name' => $this->name,
+            'sku' => $this->sku,
+            'short_description' => $this->short_description,
+            'description' => $this->description,
+            'min_price_paise' => $this->min_price_paise?->paise(),
+            'max_price_paise' => $this->max_price_paise?->paise(),
+            'is_active' => $this->is_active,
+            'status' => $this->status?->value,
+        ];
+    }
+
+    public function shouldBeSearchable(): bool
+    {
+        return $this->is_active && $this->status === ProductStatus::Published;
+    }
 
     protected $guarded = [];
 
@@ -113,6 +150,11 @@ class Product extends Model
     {
         return $this->belongsToMany(self::class, 'product_relations', 'product_id', 'related_product_id')
             ->withPivot(['type', 'sort_order']);
+    }
+
+    public function productRelations(): HasMany
+    {
+        return $this->hasMany(ProductRelation::class);
     }
 
     public function groupedItems(): HasMany
