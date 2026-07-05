@@ -60,6 +60,15 @@ class AppServiceProvider extends ServiceProvider
             $request->attributes->get('apiCredential')?->id ?? $request->ip()
         ));
 
+        // Mobile app API: authenticated users get a generous per-token budget;
+        // guests are limited by IP. Auth endpoints (login/register/reset) get a
+        // much tighter limiter to blunt credential-stuffing.
+        RateLimiter::for('mobile', fn (Request $request) => Limit::perMinute(120)->by(
+            $request->user()?->id ? 'user:'.$request->user()->id : 'ip:'.$request->ip()
+        ));
+
+        RateLimiter::for('mobile-auth', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
+
         Event::listen(function (DiagnosingHealth $event) {
             DB::connection()->getPdo();
             Redis::connection()->ping();

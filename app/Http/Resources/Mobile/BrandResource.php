@@ -1,0 +1,26 @@
+<?php
+
+namespace App\Http\Resources\Mobile;
+
+use App\Models\Brand;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\Storage;
+
+/**
+ * @mixin Brand
+ */
+class BrandResource extends JsonResource
+{
+    public function toArray(Request $request): array
+    {
+        return [
+            'id' => $this->id,
+            'name' => $this->name,
+            'slug' => $this->slug,
+            'description' => $this->description,
+            'logo_url' => $this->logo_path ? Storage::url($this->logo_path) : null,
+            'website' => $this->website,
+        ];
+    }
+}

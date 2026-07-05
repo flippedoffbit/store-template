@@ -33,6 +33,37 @@ class CartResolver
         return $this->resolveForGuest($request);
     }
 
+    /**
+     * Stateless resolution for the mobile REST API. There is no cookie jar:
+     * an authenticated user resolves to their account cart; a guest resolves
+     * to the active cart whose `session_token` equals the client-held token
+     * (echoed back to the client so it can persist it), creating one when
+     * absent. Mirrors resolve() without touching the cookie queue.
+     */
+    public function resolveForApi(?User $user, ?string $guestToken): Cart
+    {
+        if ($user !== null) {
+            return $this->resolveForUser($user);
+        }
+
+        if ($guestToken) {
+            $cart = Cart::query()
+                ->where('session_token', $guestToken)
+                ->where('status', CartStatus::Active)
+                ->first();
+
+            if ($cart) {
+                return $cart;
+            }
+        }
+
+        return Cart::create([
+            'session_token' => (string) Str::uuid(),
+            'status' => CartStatus::Active,
+            'currency' => 'INR',
+        ]);
+    }
+
     private function resolveForUser(User $user): Cart
     {
         return Cart::query()->firstOrCreate(
