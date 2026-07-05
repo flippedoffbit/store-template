@@ -5,6 +5,11 @@ namespace App\Providers;
 use App\Domain\Imports\Contracts\TextRewriter;
 use App\Domain\Imports\Drivers\NullTextRewriter;
 use App\Domain\Storefront\Services\CartResolver;
+use App\Domain\Wallet\Services\LoyaltyEarningService;
+use App\Enums\OrderStatus;
+use App\Models\Order;
+use App\Models\Review;
+use App\Models\User;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Events\ConnectionEstablished;
@@ -68,6 +73,25 @@ class AppServiceProvider extends ServiceProvider
         ));
 
         RateLimiter::for('mobile-auth', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
+
+        // Loyalty earning — entirely rule-driven and inert unless a store owner
+        // has created an active LoyaltyRule for the event. Hooked via model
+        // observers so no order/fulfillment code needs to know about loyalty.
+        User::created(function (User $user): void {
+            app(LoyaltyEarningService::class)->awardForEvent($user, 'signup');
+        });
+
+        Order::updated(function (Order $order): void {
+            if ($order->wasChanged('status') && $order->status === OrderStatus::Paid) {
+                app(LoyaltyEarningService::class)->awardForPaidOrder($order);
+            }
+        });
+
+        Review::created(function (Review $review): void {
+            if ($review->user_id !== null) {
+                app(LoyaltyEarningService::class)->awardForEvent($review->user, 'review_submitted', null, $review);
+            }
+        });
 
         Event::listen(function (DiagnosingHealth $event) {
             DB::connection()->getPdo();

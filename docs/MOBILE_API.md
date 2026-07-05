@@ -63,11 +63,12 @@ Response `201`: `{ order, payment: {gateway_order_id, gateway_payment_id, state,
 
 ### Loyalty
 
-`GET /loyalty` returns balance + history. `POST /loyalty/redeem` `{points}` *(auth)* converts points into **wallet** store credit at `settings(loyalty, redeem_paise_per_point)` — default **10 paise/point** (100 points = ₹10) — then spendable at checkout. Points earning is not wired (admin-granted for now), but redemption is fully functional.
+`GET /loyalty` returns balance + history. `POST /loyalty/redeem` `{points}` *(auth)* converts points into **wallet** store credit at `settings(loyalty, redeem_paise_per_point)` — default **10 paise/point** (100 points = ₹10) — then spendable at checkout.
+
+**Earning** is rule-driven (`LoyaltyEarningService`, wired via model observers): create an active `LoyaltyRule` in admin for an event and points are awarded automatically. Recognised events: `signup`, `order_paid` (idempotent per order; guests earn nothing), `review_submitted`. Points = `fixed_points` + `floor(basis_paise / points_per_paise)`, where **`points_per_paise` is the paise needed per point** (e.g. `10000` → 1 point per ₹100 spent). With no active rule, nothing is awarded — the feature stays dormant until enabled.
 
 ## Not exposed (deliberately)
 
-- **Loyalty earning** is not wired (no earn events in the codebase); points are admin-granted. Redemption → wallet is implemented.
 - **Subscription signup** is omitted (requires a vaulted payment-token flow); management (pause/resume/cancel) is exposed.
 
 See `docs/BUILD_PLAN.md` for the domain model and `routes/mobile.php` for the authoritative route list.
