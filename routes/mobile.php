@@ -162,6 +162,9 @@ Route::middleware(['auth:sanctum', 'throttle:mobile'])->group(function () {
     Route::post('/account/wishlist/items', [WishlistController::class, 'store'])->name('account.wishlist.items.store');
     Route::delete('/account/wishlist/items/{item}', [WishlistController::class, 'destroy'])->name('account.wishlist.items.destroy');
 
+    // Gift card redemption → wallet store credit
+    Route::post('/gift-cards/{code}/redeem', [GiftCardController::class, 'redeem'])->name('gift-cards.redeem');
+
     // Wallet / loyalty / downloads
     Route::get('/wallet', [WalletController::class, 'show'])->name('wallet.show');
     Route::get('/loyalty', [LoyaltyController::class, 'show'])->name('loyalty.show');

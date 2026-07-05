@@ -31,7 +31,16 @@ The web keys guest carts on a cookie; the API uses a header instead. On the **fi
 - **Cart (public, guest-safe):** `GET /cart`, `POST /cart/items`, `PATCH/DELETE /cart/items/{item}`, `POST/DELETE /cart/coupon`, `POST /cart/quote` (returns tax + shipping for a given address).
 - **Checkout (public):** `GET /checkout/payment-gateways`, `GET /checkout/shipping-options?pincode=` (zone + delivery slots + pickup locations), `POST /checkout`, `GET /orders/{ulid}/status` (poll after payment). Payment settlement stays webhook/reconcile-driven; the app polls status.
 - **Account (auth):** `/account/profile` (GET/PATCH), `/account/password`, `/account/overview`, `/account/addresses` (CRUD + `default-billing`/`default-shipping`), `/account/orders`, `/account/orders/{ulid}`, `/account/orders/{ulid}/invoice` (PDF), `/account/referrals` + `/invite`, `/account/wishlist` + items.
-- **Value-adds:** `/wallet`, `/loyalty`, `/downloads`, `/subscriptions` (+ `pause`/`resume`/`cancel`) *(auth)*; `/gift-cards/{code}/balance`, `/newsletter/subscribe`, `/currencies` (public).
+- **Value-adds:** `/wallet`, `/loyalty`, `/downloads`, `/subscriptions` (+ `pause`/`resume`/`cancel`), `POST /gift-cards/{code}/redeem` *(auth)*; `/gift-cards/{code}/balance`, `/newsletter/subscribe`, `/currencies` (public).
+
+### Gift cards
+
+`GET /gift-cards/{code}/balance` (public) checks a card. `POST /gift-cards/{code}/redeem` *(auth)* moves the card's remaining balance into the user's **wallet** as store credit (recording a `GiftCardTransaction` + closing the card), which is then spent at checkout via `use_store_credit`. This keeps all order-time money math on the single wallet path rather than adding a parallel gift-card tender.
+
+### Machine-readable specs
+
+- `docs/mobile-api.openapi.json` — OpenAPI 3.1 (import into Swagger UI, or generate a typed client).
+- `docs/mobile-api.postman.json` — Postman collection. Set `{{base_url}}`, run **Auth → login** to get a token, then paste it into the `token` variable.
 
 ## Checkout request shape
 

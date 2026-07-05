@@ -1,0 +1,2309 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Store Mobile API",
+    "version": "1.0.0",
+    "description": "REST API with full parity to the Livewire storefront. Money values are objects {paise:int, formatted:string}; do all math on paise. Guest carts use the X-Cart-Token header. Auth via Sanctum bearer tokens."
+  },
+  "servers": [
+    {
+      "url": "{base_url}/api/mobile/v1",
+      "variables": {
+        "base_url": {
+          "default": "http://localhost"
+        }
+      }
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    },
+    "schemas": {
+      "Money": {
+        "type": "object",
+        "properties": {
+          "paise": {
+            "type": "integer"
+          },
+          "formatted": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Auth"
+    },
+    {
+      "name": "Catalog"
+    },
+    {
+      "name": "Content"
+    },
+    {
+      "name": "Cart"
+    },
+    {
+      "name": "Checkout"
+    },
+    {
+      "name": "Account"
+    },
+    {
+      "name": "Value-adds"
+    }
+  ],
+  "paths": {
+    "/api/mobile/v1/account/addresses": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "operationId": "account.addresses.index",
+        "summary": "account.addresses.index",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthenticated"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "operationId": "account.addresses.store",
+        "summary": "account.addresses.store",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthenticated"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "label": "Home",
+                "name": "Jane Doe",
+                "line1": "1 MG Road",
+                "line2": "",
+                "city": "Mumbai",
+                "state": "Maharashtra",
+                "state_code": "27",
+                "pincode": "400001",
+                "country": "IN",
+                "phone": "9998887776",
+                "gstin": ""
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mobile/v1/account/addresses/{address}": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "operationId": "account.addresses.show",
+        "summary": "account.addresses.show",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthenticated"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "address",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "Account"
+        ],
+        "operationId": "account.addresses.update",
+        "summary": "account.addresses.update",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthenticated"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "address",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "label": "Home",
+                "name": "Jane Doe",
+                "line1": "1 MG Road",
+                "line2": "",
+                "city": "Mumbai",
+                "state": "Maharashtra",
+                "state_code": "27",
+                "pincode": "400001",
+                "country": "IN",
+                "phone": "9998887776",
+                "gstin": ""
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Account"
+        ],
+        "operationId": "account.addresses.destroy",
+        "summary": "account.addresses.destroy",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthenticated"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "address",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/mobile/v1/account/addresses/{address}/default-billing": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "operationId": "account.addresses.default-billing",
+        "summary": "account.addresses.default-billing",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthenticated"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "address",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/mobile/v1/account/addresses/{address}/default-shipping": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "operationId": "account.addresses.default-shipping",
+        "summary": "account.addresses.default-shipping",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthenticated"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "address",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/mobile/v1/account/orders": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "operationId": "account.orders.index",
+        "summary": "account.orders.index",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthenticated"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/mobile/v1/account/orders/{order}": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "operationId": "account.orders.show",
+        "summary": "account.orders.show",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthenticated"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/mobile/v1/account/orders/{order}/invoice": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "operationId": "account.orders.invoice",
+        "summary": "account.orders.invoice",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthenticated"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/mobile/v1/account/overview": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "operationId": "account.overview",
+        "summary": "account.overview",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthenticated"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/mobile/v1/account/password": {
+      "patch": {
+        "tags": [
+          "Account"
+        ],
+        "operationId": "account.password.update",
+        "summary": "account.password.update",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthenticated"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "current_password": "Password123!",
+                "new_password": "NewPass123!",
+                "new_password_confirmation": "NewPass123!"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mobile/v1/account/profile": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "operationId": "account.profile.show",
+        "summary": "account.profile.show",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthenticated"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "Account"
+        ],
+        "operationId": "account.profile.update",
+        "summary": "account.profile.update",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthenticated"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "name": "Jane Doe",
+                "email": "jane@example.com",
+                "phone": "9998887776",
+                "gstin": ""
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mobile/v1/account/referrals": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "operationId": "account.referrals.index",
+        "summary": "account.referrals.index",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthenticated"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/mobile/v1/account/referrals/invite": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "operationId": "account.referrals.invite",
+        "summary": "account.referrals.invite",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthenticated"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "friend_email": "friend@example.com"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mobile/v1/account/wishlist": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "operationId": "account.wishlist.index",
+        "summary": "account.wishlist.index",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthenticated"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/mobile/v1/account/wishlist/items": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "operationId": "account.wishlist.items.store",
+        "summary": "account.wishlist.items.store",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthenticated"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "product_id": 1,
+                "product_variant_id": null
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mobile/v1/account/wishlist/items/{item}": {
+      "delete": {
+        "tags": [
+          "Account"
+        ],
+        "operationId": "account.wishlist.items.destroy",
+        "summary": "account.wishlist.items.destroy",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthenticated"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "item",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/mobile/v1/auth/forgot-password": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "auth.forgot",
+        "summary": "auth.forgot",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "email": "jane@example.com"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mobile/v1/auth/login": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "auth.login",
+        "summary": "auth.login",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "email": "jane@example.com",
+                "password": "Password123!",
+                "device_name": "iPhone 15"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mobile/v1/auth/logout": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "auth.logout",
+        "summary": "auth.logout",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthenticated"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/mobile/v1/auth/me": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "auth.me",
+        "summary": "auth.me",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthenticated"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/mobile/v1/auth/register": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "auth.register",
+        "summary": "auth.register",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "name": "Jane Doe",
+                "email": "jane@example.com",
+                "password": "Password123!",
+                "password_confirmation": "Password123!",
+                "phone": "9998887776",
+                "ref": "",
+                "device_name": "iPhone 15"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mobile/v1/auth/reset-password": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "auth.reset",
+        "summary": "auth.reset",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "token": "<reset-token>",
+                "email": "jane@example.com",
+                "password": "Password123!",
+                "password_confirmation": "Password123!"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mobile/v1/brands": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "operationId": "brands.index",
+        "summary": "brands.index",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        }
+      }
+    },
+    "/api/mobile/v1/brands/{brand}": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "operationId": "brands.show",
+        "summary": "brands.show",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "brand",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/mobile/v1/cart": {
+      "get": {
+        "tags": [
+          "Cart"
+        ],
+        "operationId": "cart.show",
+        "summary": "cart.show",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-Cart-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Guest cart token (echoed back as cart_token)."
+          }
+        ]
+      }
+    },
+    "/api/mobile/v1/cart/coupon": {
+      "post": {
+        "tags": [
+          "Cart"
+        ],
+        "operationId": "cart.coupon.apply",
+        "summary": "cart.coupon.apply",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-Cart-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Guest cart token (echoed back as cart_token)."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "code": "SAVE10"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Cart"
+        ],
+        "operationId": "cart.coupon.remove",
+        "summary": "cart.coupon.remove",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-Cart-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Guest cart token (echoed back as cart_token)."
+          }
+        ]
+      }
+    },
+    "/api/mobile/v1/cart/items": {
+      "post": {
+        "tags": [
+          "Cart"
+        ],
+        "operationId": "cart.items.add",
+        "summary": "cart.items.add",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-Cart-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Guest cart token (echoed back as cart_token)."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "product_variant_id": 1,
+                "quantity": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mobile/v1/cart/items/{item}": {
+      "patch": {
+        "tags": [
+          "Cart"
+        ],
+        "operationId": "cart.items.update",
+        "summary": "cart.items.update",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "item",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Cart-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Guest cart token (echoed back as cart_token)."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "quantity": 2
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Cart"
+        ],
+        "operationId": "cart.items.remove",
+        "summary": "cart.items.remove",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "item",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Cart-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Guest cart token (echoed back as cart_token)."
+          }
+        ]
+      }
+    },
+    "/api/mobile/v1/cart/quote": {
+      "post": {
+        "tags": [
+          "Cart"
+        ],
+        "operationId": "cart.quote",
+        "summary": "cart.quote",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-Cart-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Guest cart token (echoed back as cart_token)."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "name": "Jane Doe",
+                "line1": "1 MG Road",
+                "city": "Mumbai",
+                "state": "Maharashtra",
+                "state_code": "27",
+                "pincode": "400001"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mobile/v1/categories": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "operationId": "categories.index",
+        "summary": "categories.index",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        }
+      }
+    },
+    "/api/mobile/v1/categories/{category}": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "operationId": "categories.show",
+        "summary": "categories.show",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "category",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "min_price",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "max_price",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "in_stock",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/mobile/v1/checkout": {
+      "post": {
+        "tags": [
+          "Checkout"
+        ],
+        "operationId": "checkout.store",
+        "summary": "checkout.store",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-Cart-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Guest cart token (echoed back as cart_token)."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "email": "jane@example.com",
+                "phone": "9998887776",
+                "billing": {
+                  "label": "Home",
+                  "name": "Jane Doe",
+                  "line1": "1 MG Road",
+                  "line2": "",
+                  "city": "Mumbai",
+                  "state": "Maharashtra",
+                  "state_code": "27",
+                  "pincode": "400001",
+                  "country": "IN",
+                  "phone": "9998887776",
+                  "gstin": ""
+                },
+                "ship_to_billing": true,
+                "shipping": {
+                  "label": "Home",
+                  "name": "Jane Doe",
+                  "line1": "1 MG Road",
+                  "line2": "",
+                  "city": "Mumbai",
+                  "state": "Maharashtra",
+                  "state_code": "27",
+                  "pincode": "400001",
+                  "country": "IN",
+                  "phone": "9998887776",
+                  "gstin": ""
+                },
+                "payment_gateway_id": 1,
+                "coupon_code": "",
+                "customer_note": "",
+                "use_store_credit": true,
+                "pickup_location_id": null,
+                "delivery_slot_id": null
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mobile/v1/checkout/payment-gateways": {
+      "get": {
+        "tags": [
+          "Checkout"
+        ],
+        "operationId": "checkout.gateways",
+        "summary": "checkout.gateways",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-Cart-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Guest cart token (echoed back as cart_token)."
+          }
+        ]
+      }
+    },
+    "/api/mobile/v1/checkout/shipping-options": {
+      "get": {
+        "tags": [
+          "Checkout"
+        ],
+        "operationId": "checkout.shipping-options",
+        "summary": "checkout.shipping-options",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "pincode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Cart-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Guest cart token (echoed back as cart_token)."
+          }
+        ]
+      }
+    },
+    "/api/mobile/v1/currencies": {
+      "get": {
+        "tags": [
+          "Value-adds"
+        ],
+        "operationId": "currencies.index",
+        "summary": "currencies.index",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        }
+      }
+    },
+    "/api/mobile/v1/downloads": {
+      "get": {
+        "tags": [
+          "Value-adds"
+        ],
+        "operationId": "downloads.index",
+        "summary": "downloads.index",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthenticated"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/mobile/v1/faqs": {
+      "get": {
+        "tags": [
+          "Content"
+        ],
+        "operationId": "faqs.index",
+        "summary": "faqs.index",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        }
+      }
+    },
+    "/api/mobile/v1/gift-cards/{code}/balance": {
+      "get": {
+        "tags": [
+          "Value-adds"
+        ],
+        "operationId": "gift-cards.balance",
+        "summary": "gift-cards.balance",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/mobile/v1/gift-cards/{code}/redeem": {
+      "post": {
+        "tags": [
+          "Value-adds"
+        ],
+        "operationId": "gift-cards.redeem",
+        "summary": "gift-cards.redeem",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthenticated"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/mobile/v1/home": {
+      "get": {
+        "tags": [
+          "Content"
+        ],
+        "operationId": "home",
+        "summary": "home",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        }
+      }
+    },
+    "/api/mobile/v1/loyalty": {
+      "get": {
+        "tags": [
+          "Value-adds"
+        ],
+        "operationId": "loyalty.show",
+        "summary": "loyalty.show",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthenticated"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/mobile/v1/menus": {
+      "get": {
+        "tags": [
+          "Content"
+        ],
+        "operationId": "menus.index",
+        "summary": "menus.index",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        }
+      }
+    },
+    "/api/mobile/v1/menus/{location}": {
+      "get": {
+        "tags": [
+          "Content"
+        ],
+        "operationId": "menus.location",
+        "summary": "menus.location",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "location",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/mobile/v1/newsletter/subscribe": {
+      "post": {
+        "tags": [
+          "Value-adds"
+        ],
+        "operationId": "newsletter.subscribe",
+        "summary": "newsletter.subscribe",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "email": "jane@example.com"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mobile/v1/orders/{order}/status": {
+      "get": {
+        "tags": [
+          "Checkout"
+        ],
+        "operationId": "orders.status",
+        "summary": "orders.status",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "order",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Cart-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Guest cart token (echoed back as cart_token)."
+          }
+        ]
+      }
+    },
+    "/api/mobile/v1/pages/{page}": {
+      "get": {
+        "tags": [
+          "Content"
+        ],
+        "operationId": "pages.show",
+        "summary": "pages.show",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "page",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/mobile/v1/products": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "operationId": "products.index",
+        "summary": "products.index",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "brand",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "featured",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/mobile/v1/products/{product}": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "operationId": "products.show",
+        "summary": "products.show",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "product",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/mobile/v1/products/{product}/questions": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "operationId": "products.questions.index",
+        "summary": "products.questions.index",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "product",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Catalog"
+        ],
+        "operationId": "products.questions.store",
+        "summary": "products.questions.store",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthenticated"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "product",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "body": "Is this waterproof?"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mobile/v1/products/{product}/reviews": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "operationId": "products.reviews.index",
+        "summary": "products.reviews.index",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "product",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Catalog"
+        ],
+        "operationId": "products.reviews.store",
+        "summary": "products.reviews.store",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthenticated"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "product",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "rating": 5,
+                "title": "Great",
+                "body": "Loved it."
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mobile/v1/recently-viewed": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "operationId": "products.recently-viewed",
+        "summary": "products.recently-viewed",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        }
+      }
+    },
+    "/api/mobile/v1/search": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "operationId": "search.index",
+        "summary": "search.index",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/mobile/v1/search/suggest": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "operationId": "search.suggest",
+        "summary": "search.suggest",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/mobile/v1/stock-notifications": {
+      "post": {
+        "tags": [
+          "Catalog"
+        ],
+        "operationId": "stock-notifications.store",
+        "summary": "stock-notifications.store",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "product_variant_id": 1,
+                "email": "jane@example.com"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mobile/v1/subscriptions": {
+      "get": {
+        "tags": [
+          "Value-adds"
+        ],
+        "operationId": "subscriptions.index",
+        "summary": "subscriptions.index",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthenticated"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/mobile/v1/subscriptions/{subscription}": {
+      "get": {
+        "tags": [
+          "Value-adds"
+        ],
+        "operationId": "subscriptions.show",
+        "summary": "subscriptions.show",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthenticated"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "subscription",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/mobile/v1/subscriptions/{subscription}/cancel": {
+      "post": {
+        "tags": [
+          "Value-adds"
+        ],
+        "operationId": "subscriptions.cancel",
+        "summary": "subscriptions.cancel",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthenticated"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "subscription",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "at_period_end": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mobile/v1/subscriptions/{subscription}/pause": {
+      "post": {
+        "tags": [
+          "Value-adds"
+        ],
+        "operationId": "subscriptions.pause",
+        "summary": "subscriptions.pause",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthenticated"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "subscription",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/mobile/v1/subscriptions/{subscription}/resume": {
+      "post": {
+        "tags": [
+          "Value-adds"
+        ],
+        "operationId": "subscriptions.resume",
+        "summary": "subscriptions.resume",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthenticated"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "subscription",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/mobile/v1/testimonials": {
+      "get": {
+        "tags": [
+          "Content"
+        ],
+        "operationId": "testimonials.index",
+        "summary": "testimonials.index",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        }
+      }
+    },
+    "/api/mobile/v1/wallet": {
+      "get": {
+        "tags": [
+          "Value-adds"
+        ],
+        "operationId": "wallet.show",
+        "summary": "wallet.show",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthenticated"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    }
+  }
+}
