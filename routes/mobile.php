@@ -168,6 +168,7 @@ Route::middleware(['auth:sanctum', 'throttle:mobile'])->group(function () {
     // Wallet / loyalty / downloads
     Route::get('/wallet', [WalletController::class, 'show'])->name('wallet.show');
     Route::get('/loyalty', [LoyaltyController::class, 'show'])->name('loyalty.show');
+    Route::post('/loyalty/redeem', [LoyaltyController::class, 'redeem'])->name('loyalty.redeem');
     Route::get('/downloads', [DownloadController::class, 'index'])->name('downloads.index');
 
     // Subscriptions

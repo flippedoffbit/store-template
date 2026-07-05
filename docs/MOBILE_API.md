@@ -61,9 +61,13 @@ POST /api/mobile/v1/checkout   (X-Cart-Token: <token>)
 ```
 Response `201`: `{ order, payment: {gateway_order_id, gateway_payment_id, state, amount}, redirect_url, gateway: {code, driver, public_key} }`. For Razorpay, use `gateway.public_key` + `payment.gateway_order_id` with the native SDK; otherwise open `redirect_url`. Then poll `GET /orders/{ulid}/status`.
 
+### Loyalty
+
+`GET /loyalty` returns balance + history. `POST /loyalty/redeem` `{points}` *(auth)* converts points into **wallet** store credit at `settings(loyalty, redeem_paise_per_point)` — default **10 paise/point** (100 points = ₹10) — then spendable at checkout. Points earning is not wired (admin-granted for now), but redemption is fully functional.
+
 ## Not exposed (deliberately)
 
-- **Loyalty** and **gift-card redemption** are read-only — no earn/redeem logic exists in the codebase to reuse (models + admin only). Only balances/history are surfaced.
+- **Loyalty earning** is not wired (no earn events in the codebase); points are admin-granted. Redemption → wallet is implemented.
 - **Subscription signup** is omitted (requires a vaulted payment-token flow); management (pause/resume/cancel) is exposed.
 
 See `docs/BUILD_PLAN.md` for the domain model and `routes/mobile.php` for the authoritative route list.

@@ -1588,6 +1588,44 @@
         ]
       }
     },
+    "/api/mobile/v1/loyalty/redeem": {
+      "post": {
+        "tags": [
+          "Value-adds"
+        ],
+        "operationId": "loyalty.redeem",
+        "summary": "loyalty.redeem",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthenticated"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "points": 100
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/mobile/v1/menus": {
       "get": {
         "tags": [

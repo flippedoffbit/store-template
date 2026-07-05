@@ -101,6 +101,15 @@ class StoreSettings
         return (int) $this->get('marketing', 'referral_reward_paise', 10000);
     }
 
+    /**
+     * Store-credit value of one loyalty point, in paise. Default 10 paise/point
+     * (100 points = ₹10). Set settings(loyalty, redeem_paise_per_point) to change.
+     */
+    public function loyaltyRedeemPaisePerPoint(): int
+    {
+        return (int) $this->get('loyalty', 'redeem_paise_per_point', 10);
+    }
+
     private function get(string $group, string $key, mixed $default): mixed
     {
         $setting = Setting::query()
