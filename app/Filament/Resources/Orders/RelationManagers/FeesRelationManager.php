@@ -34,12 +34,12 @@ class FeesRelationManager extends RelationManager
                     ->disabled(),
                 TextInput::make('amount_paise')
                     ->label('Amount (₹)')
-                    ->disabled()
-                    ->formatStateUsing(fn ($state) => $state instanceof Money ? $state->format() : $state),
+                    ->money()
+                    ->disabled(),
                 TextInput::make('tax_paise')
                     ->label('Tax (₹)')
-                    ->disabled()
-                    ->formatStateUsing(fn ($state) => $state instanceof Money ? $state->format() : $state),
+                    ->money()
+                    ->disabled(),
                 Toggle::make('taxable')
                     ->disabled(),
             ]);

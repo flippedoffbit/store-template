@@ -4,7 +4,6 @@ namespace App\Filament\Resources\Coupons\Schemas;
 
 use App\Enums\CouponAppliesTo;
 use App\Enums\CouponType;
-use App\Support\Money;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -34,14 +33,10 @@ class CouponForm
                     ->helperText('Basis points for percentage coupons (1000 = 10%), paise for fixed-amount coupons.'),
                 TextInput::make('min_cart_subtotal_paise')
                     ->label('Min cart subtotal (₹)')
-                    ->numeric()
-                    ->formatStateUsing(fn ($state) => $state instanceof Money ? $state->toRupeesString() : $state)
-                    ->dehydrateStateUsing(fn ($state) => filled($state) ? Money::ofRupees((string) $state) : null),
+                    ->money(),
                 TextInput::make('max_discount_paise')
                     ->label('Max discount (₹)')
-                    ->numeric()
-                    ->formatStateUsing(fn ($state) => $state instanceof Money ? $state->toRupeesString() : $state)
-                    ->dehydrateStateUsing(fn ($state) => filled($state) ? Money::ofRupees((string) $state) : null),
+                    ->money(),
                 TextInput::make('min_quantity')
                     ->numeric(),
                 TextInput::make('max_quantity')

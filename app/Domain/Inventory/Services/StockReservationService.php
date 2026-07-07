@@ -109,10 +109,31 @@ class StockReservationService
     /**
      * Idempotent: only touches reservations still `active`, so releasing an
      * order twice (or one already committed/expired) is a safe no-op.
+     *
+     * Use for a definitive cancellation (order cancelled, payment failed): the
+     * hold is dropped as `Released` and will not be committed. For the checkout
+     * TTL sweep use `expire()` instead — an expired hold can still be committed
+     * if a slow gateway resolves the payment after the window lapses.
      */
     public function release(Order $order, string $reason): void
     {
-        DB::transaction(function () use ($order, $reason) {
+        $this->freeHeldStock($order, $reason, StockReservationStatus::Released);
+    }
+
+    /**
+     * Frees the held `reserved` units when the checkout window lapses, but
+     * leaves the reservation in a state `commit()` still honours (`Expired`),
+     * so a payment that resolves after the TTL still decrements `on_hand` for
+     * the real sale instead of silently overstating stock.
+     */
+    public function expire(Order $order, string $reason): void
+    {
+        $this->freeHeldStock($order, $reason, StockReservationStatus::Expired);
+    }
+
+    private function freeHeldStock(Order $order, string $reason, StockReservationStatus $status): void
+    {
+        DB::transaction(function () use ($order, $reason, $status) {
             $reservations = StockReservation::query()
                 ->where('order_id', $order->id)
                 ->where('status', StockReservationStatus::Active)
@@ -129,7 +150,7 @@ class StockReservationService
                 $inventory->reserved -= $reservation->quantity;
                 $inventory->save();
 
-                $reservation->status = StockReservationStatus::Released;
+                $reservation->status = $status;
                 $reservation->released_at = now();
                 $reservation->reason = $reason;
                 $reservation->save();

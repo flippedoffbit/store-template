@@ -5,6 +5,7 @@ namespace App\Livewire\Storefront;
 use App\Domain\Pricing\CartPricingService;
 use App\Domain\Pricing\CartTotals;
 use App\Livewire\Concerns\HasCart;
+use App\Livewire\Concerns\HasCartMutations;
 use App\Models\Coupon;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
@@ -14,6 +15,7 @@ use Livewire\Component;
 class CartPage extends Component
 {
     use HasCart;
+    use HasCartMutations;
 
     public string $couponCode = '';
 
@@ -29,32 +31,12 @@ class CartPage extends Component
 
     public function updateQuantity(int $itemId, int $quantity): void
     {
-        $item = $this->cart->items()->whereKey($itemId)->first();
-
-        if ($item === null) {
-            return;
-        }
-
-        if ($quantity <= 0) {
-            $item->delete();
-        } else {
-            $item->update(['quantity' => $quantity]);
-        }
-
-        unset($this->cart);
-        unset($this->totals);
-
-        $this->dispatch('cart-updated');
+        $this->setItemQuantity($itemId, $quantity);
     }
 
     public function removeItem(int $itemId): void
     {
-        $this->cart->items()->whereKey($itemId)->delete();
-
-        unset($this->cart);
-        unset($this->totals);
-
-        $this->dispatch('cart-updated');
+        $this->deleteItem($itemId);
     }
 
     public function applyCoupon(): void
@@ -73,13 +55,10 @@ class CartPage extends Component
         $this->cart->coupon_id = $coupon->id;
         $this->cart->save();
 
-        unset($this->cart);
-        unset($this->totals);
-
         $this->couponApplied = true;
         $this->couponMessage = 'Coupon applied.';
 
-        $this->dispatch('cart-updated');
+        $this->cartMutated();
     }
 
     public function removeCoupon(): void
@@ -87,20 +66,22 @@ class CartPage extends Component
         $this->cart->coupon_id = null;
         $this->cart->save();
 
-        unset($this->cart);
-        unset($this->totals);
-
         $this->couponCode = '';
         $this->couponApplied = false;
         $this->couponMessage = null;
 
-        $this->dispatch('cart-updated');
+        $this->cartMutated();
     }
 
     #[Computed]
     public function totals(): CartTotals
     {
         return app(CartPricingService::class)->price($this->cart);
+    }
+
+    protected function invalidateCartComputeds(): void
+    {
+        unset($this->totals);
     }
 
     public function render()

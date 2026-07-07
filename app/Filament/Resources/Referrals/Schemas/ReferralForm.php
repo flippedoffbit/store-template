@@ -3,7 +3,6 @@
 namespace App\Filament\Resources\Referrals\Schemas;
 
 use App\Enums\ReferralStatus;
-use App\Support\Money;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -39,9 +38,7 @@ class ReferralForm
                     ->preload(),
                 TextInput::make('reward_paise')
                     ->label('Reward (₹)')
-                    ->numeric()
-                    ->formatStateUsing(fn ($state) => $state instanceof Money ? $state->toRupeesString() : $state)
-                    ->dehydrateStateUsing(fn ($state) => filled($state) ? Money::ofRupees((string) $state) : null),
+                    ->money(),
                 DateTimePicker::make('converted_at'),
             ]);
     }

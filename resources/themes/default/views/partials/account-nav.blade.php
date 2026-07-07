@@ -13,7 +13,7 @@
     @foreach ($links as $link)
         <a
             href="{{ route($link['route']) }}"
-            class="block rounded-md px-3 py-2 text-sm font-medium {{ $link['active'] ? 'bg-gray-900 text-white' : 'text-gray-700 hover:bg-gray-50' }}"
+            class="block rounded-md px-3 py-2 text-sm font-medium {{ $link['active'] ? 'bg-primary text-primary-foreground' : 'text-body hover:bg-surface-muted' }}"
         >
             {{ $link['label'] }}
         </a>

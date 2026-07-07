@@ -1,9 +1,11 @@
 <?php
 
 use App\Domain\Subscriptions\Services\SubscriptionManagementService;
+use App\Domain\Wallet\Services\WalletService;
 use App\Enums\PaymentState;
 use App\Enums\SubscriptionRenewalStatus;
 use App\Enums\SubscriptionStatus;
+use App\Enums\WalletTransactionType;
 use App\Models\InventoryItem;
 use App\Models\Order;
 use App\Models\PaymentGateway;
@@ -14,6 +16,7 @@ use App\Models\SubscriptionItem;
 use App\Models\SubscriptionPlan;
 use App\Models\SubscriptionRenewal;
 use App\Models\User;
+use App\Models\WalletTransaction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -103,6 +106,33 @@ test('changePlan charges the prorated upgrade difference and swaps the plan', fu
     expect($order->fee_total_paise->paise())->toBeGreaterThan(45000)
         ->and($order->fee_total_paise->paise())->toBeLessThan(55000)
         ->and($order->items)->toHaveCount(0);
+});
+
+test('changePlan on a downgrade returns the unused value as wallet store credit', function () {
+    $subscription = activeSubscriptionWithToken(['price_paise' => 200000]);
+    $subscription->update([
+        'current_period_start' => now()->subDays(15),
+        'current_period_end' => now()->addDays(15),
+    ]);
+    $cheaperPlan = SubscriptionPlan::factory()->create(['price_paise' => 100000]);
+
+    $result = managementService()->changePlan($subscription->fresh(), $cheaperPlan);
+
+    expect($result->subscription_plan_id)->toBe($cheaperPlan->id)
+        ->and($result->items->first()->unit_price_paise->paise())->toBe(100000);
+
+    // No proration order/charge on a downgrade...
+    expect(Order::where('created_via', 'subscription')->count())->toBe(0);
+
+    // ...instead ~half the period's (200000-100000) difference lands as store credit.
+    $balance = app(WalletService::class)->balanceFor($subscription->user);
+    expect($balance->paise())->toBeGreaterThan(45000)
+        ->and($balance->paise())->toBeLessThan(55000);
+
+    $credit = WalletTransaction::query()->where('source', 'subscription_downgrade')->first();
+    expect($credit)->not->toBeNull()
+        ->and($credit->type)->toBe(WalletTransactionType::Credit)
+        ->and($credit->reference->is($subscription))->toBeTrue();
 });
 
 test('changePlan throws for a multi-item subscription', function () {

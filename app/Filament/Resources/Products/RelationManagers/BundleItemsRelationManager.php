@@ -55,10 +55,8 @@ class BundleItemsRelationManager extends RelationManager
                     ->live(),
                 TextInput::make('override_price_paise')
                     ->label('Override price (₹)')
-                    ->numeric()
-                    ->visible(fn ($get) => $get('price_mode') === 'fixed')
-                    ->formatStateUsing(fn ($state) => $state instanceof Money ? $state->toRupeesString() : $state)
-                    ->dehydrateStateUsing(fn ($state) => filled($state) ? Money::ofRupees((string) $state) : null),
+                    ->money()
+                    ->visible(fn ($get) => $get('price_mode') === 'fixed'),
                 TextInput::make('discount_bps')
                     ->label('Discount (bps)')
                     ->numeric()

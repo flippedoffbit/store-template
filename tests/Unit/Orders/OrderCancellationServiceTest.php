@@ -3,6 +3,8 @@
 use App\Domain\Orders\Exceptions\OrderAlreadyPaidException;
 use App\Domain\Orders\Services\OrderCancellationService;
 use App\Enums\OrderStatus;
+use App\Models\Coupon;
+use App\Models\CouponRedemption;
 use App\Models\DeliverySlot;
 use App\Models\InventoryItem;
 use App\Models\Order;
@@ -30,6 +32,23 @@ test('cancelling a pending order releases stock and a booked delivery slot', fun
         ->and($slot->fresh()->booked_count)->toBe(0)
         ->and($order->events()->where('type', 'status_change')->exists())->toBeTrue()
         ->and($order->notes()->exists())->toBeTrue();
+});
+
+test('cancelling an order hands its coupon redemption back', function () {
+    $coupon = Coupon::factory()->create(['used_count' => 1]);
+    $order = Order::factory()->create(['status' => 'awaiting_payment', 'coupon_id' => $coupon->id]);
+    CouponRedemption::create([
+        'coupon_id' => $coupon->id,
+        'user_id' => $order->user_id,
+        'order_id' => $order->id,
+        'discount_paise' => 10000,
+        'redeemed_at' => now(),
+    ]);
+
+    app(OrderCancellationService::class)->cancel($order, 'changed my mind');
+
+    expect($coupon->fresh()->used_count)->toBe(0)
+        ->and(CouponRedemption::where('order_id', $order->id)->exists())->toBeFalse();
 });
 
 test('cancelling an already-paid order throws', function () {

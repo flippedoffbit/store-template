@@ -4,7 +4,6 @@ namespace App\Filament\Resources\ShippingZones\Schemas;
 
 use App\Enums\ShippingStrategy;
 use App\Enums\ShippingZoneType;
-use App\Support\Money;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -32,9 +31,7 @@ class ShippingZoneForm
                     ->default(0),
                 TextInput::make('free_shipping_threshold_paise')
                     ->label('Free shipping threshold (₹)')
-                    ->numeric()
-                    ->formatStateUsing(fn ($state) => $state instanceof Money ? $state->toRupeesString() : $state)
-                    ->dehydrateStateUsing(fn ($state) => filled($state) ? Money::ofRupees((string) $state) : null),
+                    ->money(),
             ]);
     }
 }

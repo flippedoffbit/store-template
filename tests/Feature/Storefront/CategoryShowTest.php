@@ -65,3 +65,95 @@ test('in stock only filter hides out of stock products', function () {
         ->assertSee('In Stock Product')
         ->assertDontSee('Out Of Stock Product');
 });
+
+test('brand facet filters products and shows counts', function () {
+    $category = Category::factory()->create();
+    $acme = \App\Models\Brand::factory()->create(['name' => 'Acme', 'slug' => 'acme']);
+    $zeta = \App\Models\Brand::factory()->create(['name' => 'Zeta', 'slug' => 'zeta']);
+
+    $acmeProduct = Product::factory()->create(['name' => 'Acme Kettle', 'brand_id' => $acme->id]);
+    $acmeProduct->categories()->attach($category->id);
+    $zetaProduct = Product::factory()->create(['name' => 'Zeta Kettle', 'brand_id' => $zeta->id]);
+    $zetaProduct->categories()->attach($category->id);
+
+    Livewire::test(CategoryShow::class, ['category' => $category])
+        ->assertSee('Acme')
+        ->assertSee('Zeta')
+        ->call('toggleBrand', 'acme')
+        ->assertSee('Acme Kettle')
+        ->assertDontSee('Zeta Kettle')
+        ->call('toggleBrand', 'acme')
+        ->assertSee('Zeta Kettle');
+});
+
+test('attribute facets OR within an attribute and AND across attributes', function () {
+    $category = Category::factory()->create();
+
+    $colour = \App\Models\Attribute::factory()->create(['name' => 'Colour', 'slug' => 'colour', 'product_id' => null]);
+    $size = \App\Models\Attribute::factory()->create(['name' => 'Size', 'slug' => 'size', 'product_id' => null]);
+    $red = \App\Models\AttributeValue::factory()->create(['attribute_id' => $colour->id, 'value' => 'red', 'label' => 'Red']);
+    $blue = \App\Models\AttributeValue::factory()->create(['attribute_id' => $colour->id, 'value' => 'blue', 'label' => 'Blue']);
+    $large = \App\Models\AttributeValue::factory()->create(['attribute_id' => $size->id, 'value' => 'l', 'label' => 'Large']);
+
+    $attach = function (string $name, array $valueIds) use ($category): Product {
+        $product = Product::factory()->create(['name' => $name]);
+        $product->categories()->attach($category->id);
+        $variant = ProductVariant::factory()->create(['product_id' => $product->id]);
+        foreach ($valueIds as $valueId) {
+            $variant->attributeValues()->attach($valueId, ['attribute_id' => \App\Models\AttributeValue::find($valueId)->attribute_id]);
+        }
+
+        return $product;
+    };
+
+    $attach('Red Large Tee', [$red->id, $large->id]);
+    $attach('Blue Small Tee', [$blue->id]);
+    $attach('Plain Tee', []);
+
+    $test = Livewire::test(CategoryShow::class, ['category' => $category])
+        ->assertSee('Colour')
+        ->assertSee('Size');
+
+    // Red only.
+    $test->call('toggleValue', $red->id)
+        ->assertSee('Red Large Tee')
+        ->assertDontSee('Blue Small Tee')
+        ->assertDontSee('Plain Tee');
+
+    // Red OR Blue (same attribute widens).
+    $test->call('toggleValue', $blue->id)
+        ->assertSee('Red Large Tee')
+        ->assertSee('Blue Small Tee');
+
+    // (Red OR Blue) AND Large (other attribute narrows).
+    $test->call('toggleValue', $large->id)
+        ->assertSee('Red Large Tee')
+        ->assertDontSee('Blue Small Tee');
+});
+
+test('clear filters resets everything', function () {
+    $category = Category::factory()->create();
+    $product = Product::factory()->create(['name' => 'Lonely Product', 'min_price_paise' => 10000, 'max_price_paise' => 10000]);
+    $product->categories()->attach($category->id);
+
+    Livewire::test(CategoryShow::class, ['category' => $category])
+        ->set('minPrice', '5000')
+        ->assertDontSee('Lonely Product')
+        ->call('clearFilters')
+        ->assertSee('Lonely Product')
+        ->assertSet('minPrice', null);
+});
+
+test('sorting by price reorders products', function () {
+    $category = Category::factory()->create();
+    foreach ([['Pricey Item', 90000], ['Bargain Item', 10000]] as [$name, $paise]) {
+        $p = Product::factory()->create(['name' => $name, 'min_price_paise' => $paise, 'max_price_paise' => $paise]);
+        $p->categories()->attach($category->id);
+    }
+
+    Livewire::test(CategoryShow::class, ['category' => $category])
+        ->set('sort', 'price_asc')
+        ->assertSeeInOrder(['Bargain Item', 'Pricey Item'])
+        ->set('sort', 'price_desc')
+        ->assertSeeInOrder(['Pricey Item', 'Bargain Item']);
+});

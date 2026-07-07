@@ -7,6 +7,7 @@ use App\Domain\Orders\Services\OrderFeeService;
 use App\Domain\Payments\Services\PaymentInitiationService;
 use App\Domain\Payments\StateMachine\PaymentStateMachine;
 use App\Domain\Subscriptions\StateMachine\SubscriptionStateMachine;
+use App\Domain\Wallet\Services\WalletRedemptionService;
 use App\Enums\ActorType;
 use App\Enums\BillingInterval;
 use App\Enums\OrderStatus;
@@ -40,6 +41,7 @@ class SubscriptionRenewalService
         private readonly PaymentInitiationService $paymentInitiationService,
         private readonly PaymentStateMachine $paymentStateMachine,
         private readonly SubscriptionStateMachine $subscriptionStateMachine,
+        private readonly WalletRedemptionService $walletRedemption,
     ) {}
 
     public function executeRenewal(SubscriptionRenewal $renewal): void
@@ -62,11 +64,38 @@ class SubscriptionRenewalService
             $renewal->status = SubscriptionRenewalStatus::Processing;
             $renewal->save();
 
-            $payment = $this->chargeImmediately($order, $subscription);
+            // Consume any store credit (e.g. from an earlier downgrade) before
+            // touching the card. If it covers the whole cycle, the renewal is
+            // settled outright with no gateway charge.
+            $payable = $this->walletRedemption->applyToOrder($order->fresh(), $subscription->user);
+
+            if (! $payable->isPositive()) {
+                $this->settleFromStoreCredit($renewal, $order->fresh());
+
+                return;
+            }
+
+            $payment = $this->chargeImmediately($order->fresh(), $subscription);
 
             $renewal->payment_id = $payment->id;
             $renewal->save();
         });
+    }
+
+    /**
+     * Finalises a renewal that store credit paid in full: the order is marked
+     * paid (nothing owed) and the subscription advances exactly as it would
+     * after a successful gateway charge.
+     */
+    private function settleFromStoreCredit(SubscriptionRenewal $renewal, Order $order): void
+    {
+        $order->update([
+            'status' => OrderStatus::Paid,
+            'is_editable' => false,
+            'paid_total_paise' => $order->grand_total_paise,
+        ]);
+
+        $this->handleRenewalPaid($renewal);
     }
 
     /**

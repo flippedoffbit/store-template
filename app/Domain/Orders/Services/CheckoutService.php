@@ -4,6 +4,7 @@ namespace App\Domain\Orders\Services;
 
 use App\Domain\Payments\Services\PaymentInitiationService;
 use App\Domain\Payments\StateMachine\PaymentStateMachine;
+use App\Domain\Wallet\Services\WalletRedemptionService;
 use App\Enums\ActorType;
 use App\Enums\OrderCreatedVia;
 use App\Enums\OrderStatus;
@@ -26,6 +27,8 @@ class CheckoutService
         private readonly OrderCreationService $orderCreationService,
         private readonly PaymentInitiationService $paymentInitiationService,
         private readonly PaymentStateMachine $paymentStateMachine,
+        private readonly WalletRedemptionService $walletRedemption,
+        private readonly OrderFulfillmentService $fulfillmentService,
     ) {}
 
     public function checkout(
@@ -41,6 +44,7 @@ class CheckoutService
         array $meta = [],
         ?PickupLocation $pickupLocation = null,
         ?DeliverySlot $deliverySlot = null,
+        bool $useStoreCredit = false,
     ): Order {
         $order = $this->orderCreationService->createFromCart(
             cart: $cart,
@@ -55,9 +59,24 @@ class CheckoutService
             deliverySlot: $deliverySlot,
         );
 
+        // Redeem the shopper's store credit against the order before charging a
+        // card, so the gateway only ever sees the remaining balance.
+        $payable = $order->grand_total_paise;
+
+        if ($useStoreCredit && $cart->user !== null) {
+            $payable = $this->walletRedemption->applyToOrder($order->fresh(), $cart->user);
+        }
+
+        // Store credit covered the whole order — settle it outright, no gateway.
+        if (! $payable->isPositive()) {
+            $this->fulfillmentService->settlePaidByStoreCredit($order->fresh());
+
+            return $order->fresh(['items', 'addresses', 'payments']);
+        }
+
         $order->update(['status' => OrderStatus::AwaitingPayment]);
 
-        $payment = $this->paymentInitiationService->initiate($order, $gateway, $order->grand_total_paise, $token);
+        $payment = $this->paymentInitiationService->initiate($order->fresh(), $gateway, $payable, $token);
 
         // The customer is now at the gateway completing payment (or, for
         // non-automated gateways, the order awaits manual confirmation) —

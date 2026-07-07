@@ -1,6 +1,7 @@
 <?php
 
 use App\Domain\Storefront\Services\CartResolver;
+use App\Domain\Wallet\Services\WalletService;
 use App\Enums\OrderStatus;
 use App\Livewire\Storefront\Checkout;
 use App\Livewire\Storefront\OrderConfirmation;
@@ -17,6 +18,8 @@ use App\Models\ShippingZone;
 use App\Models\ShippingZonePincode;
 use App\Models\TaxClass;
 use App\Models\TaxZone;
+use App\Models\User;
+use App\Models\Wallet;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 
@@ -98,6 +101,37 @@ test('a guest can complete checkout end-to-end through the Livewire component', 
         ->assertSee("We're confirming your payment");
 });
 
+test('a signed-in shopper redeems store credit through the checkout component', function () {
+    ['cart' => $cart, 'gateway' => $gateway] = storefrontCheckoutFixture();
+    $user = User::factory()->create();
+    $cart->update(['user_id' => $user->id]);
+    Wallet::factory()->create(['user_id' => $user->id, 'balance_paise' => 50000]);
+
+    $this->actingAs($user);
+
+    $test = Livewire::test(Checkout::class);
+    fillStorefrontCheckoutAddress($test);
+    $test->set('email', $user->email);
+
+    // The summary offers the balance and computes the amount still due (241000 - 50000).
+    $test->assertSet('useStoreCredit', true)
+        ->assertSee('Use store credit')
+        ->assertSeeHtml('available');
+    expect($test->instance()->amountDue->paise())->toBe(191000);
+
+    $test->call('goToStep', 2)
+        ->set('paymentGatewayId', $gateway->id)
+        ->call('goToStep', 3)
+        ->call('placeOrder')
+        ->assertRedirect();
+
+    $order = Order::query()->where('user_id', $user->id)->latest('id')->first();
+
+    expect($order->grand_total_paise->paise())->toBe(191000)
+        ->and($order->payments->first()->amount_paise->paise())->toBe(191000)
+        ->and(app(WalletService::class)->balanceFor($user)->paise())->toBe(0);
+});
+
 test('checkout redirects to the cart page when the cart is empty', function () {
     $guestToken = 'empty-cart-token';
     Cart::factory()->create(['user_id' => null, 'session_token' => $guestToken, 'status' => 'active']);
@@ -115,4 +149,57 @@ test('placing an order without required address fields fails validation', functi
         ->set('email', 'not-an-email')
         ->call('goToStep', 2)
         ->assertHasErrors(['email']);
+});
+
+test('a signed-in shopper redeems a gift card at checkout and it becomes store credit', function () {
+    ['cart' => $cart] = storefrontCheckoutFixture();
+    $user = User::factory()->create();
+    $cart->update(['user_id' => $user->id]);
+    $giftCard = \App\Models\GiftCard::factory()->create([
+        'balance_paise' => 30000,
+        'initial_balance_paise' => 30000,
+        'status' => 'active',
+    ]);
+
+    $this->actingAs($user);
+
+    $test = Livewire::test(Checkout::class)
+        ->set('giftCardCode', $giftCard->code)
+        ->call('applyGiftCard');
+
+    $test->assertSet('useStoreCredit', true);
+    expect($test->get('giftCardMessage'))->toContain('Gift card redeemed');
+
+    expect(app(WalletService::class)->balanceFor($user)->paise())->toBe(30000)
+        ->and($giftCard->fresh()->balance_paise->paise())->toBe(0)
+        ->and($giftCard->fresh()->status)->toBe(\App\Enums\GiftCardStatus::Redeemed)
+        ->and($test->instance()->amountDue->paise())
+            ->toBe($test->instance()->totals->grandTotal->paise() - 30000);
+});
+
+test('gift card redemption at checkout rejects guests, bad codes and inactive cards', function () {
+    ['cart' => $cart, 'guestToken' => $guestToken] = storefrontCheckoutFixture();
+
+    // Guest: pointed at sign-in, nothing redeemed.
+    Livewire::withCookie(CartResolver::COOKIE_NAME, $guestToken)
+        ->test(Checkout::class)
+        ->set('giftCardCode', 'ANY-CODE')
+        ->call('applyGiftCard')
+        ->assertSet('giftCardMessage', 'Please sign in to redeem a gift card — the balance is saved to your account as store credit.');
+
+    // Signed in: unknown code, then an already-redeemed card.
+    $user = User::factory()->create();
+    $cart->update(['user_id' => $user->id]); // hand the fixture cart (with items) to the user
+    $this->actingAs($user);
+
+    $spent = \App\Models\GiftCard::factory()->create(['status' => 'redeemed', 'balance_paise' => 0]);
+
+    $test = Livewire::test(Checkout::class);
+    $test->set('giftCardCode', 'NOPE-0000')->call('applyGiftCard');
+    expect($test->get('giftCardMessage'))->toContain('could not be found');
+
+    $test->set('giftCardCode', $spent->code)->call('applyGiftCard');
+    expect($test->get('giftCardMessage'))->toContain('not active');
+
+    expect(app(WalletService::class)->balanceFor($user)->paise())->toBe(0);
 });

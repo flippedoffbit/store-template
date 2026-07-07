@@ -5,10 +5,14 @@ namespace App\Livewire\Storefront;
 use App\Domain\Orders\Services\CheckoutService;
 use App\Domain\Pricing\CartPricingService;
 use App\Domain\Pricing\CartTotals;
+use App\Domain\Wallet\Services\GiftCardRedemptionService;
+use App\Domain\Wallet\Services\WalletService;
 use App\Livewire\Concerns\HasCart;
 use App\Models\Address;
 use App\Models\Coupon;
+use App\Models\GiftCard;
 use App\Models\PaymentGateway;
+use App\Support\Money;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Attributes\Computed;
@@ -64,7 +68,13 @@ class Checkout extends Component
 
     public ?string $couponMessage = null;
 
+    public string $giftCardCode = '';
+
+    public ?string $giftCardMessage = null;
+
     public ?string $customerNote = null;
+
+    public bool $useStoreCredit = true;
 
     public function mount(): void
     {
@@ -138,6 +148,41 @@ class Checkout extends Component
     }
 
     /**
+     * The signed-in shopper's store-credit balance (zero for guests).
+     */
+    #[Computed]
+    public function storeCreditBalance(): Money
+    {
+        $user = auth()->user();
+
+        return $user !== null ? app(WalletService::class)->balanceFor($user) : Money::zero();
+    }
+
+    /**
+     * How much store credit will actually be applied — capped at the order
+     * total — and what's left for the card after it. Display-only; the server
+     * re-derives these authoritatively at placeOrder time.
+     */
+    #[Computed]
+    public function storeCreditApplied(): Money
+    {
+        if (! $this->useStoreCredit) {
+            return Money::zero();
+        }
+
+        $balance = $this->storeCreditBalance();
+        $total = $this->totals()->grandTotal;
+
+        return $balance->lessThan($total) ? $balance : $total;
+    }
+
+    #[Computed]
+    public function amountDue(): Money
+    {
+        return $this->totals()->grandTotal->subtract($this->storeCreditApplied());
+    }
+
+    /**
      * @return array<string, string>
      */
     protected function addressRules(): array
@@ -183,6 +228,62 @@ class Checkout extends Component
         $this->couponMessage = 'Coupon applied.';
     }
 
+    /**
+     * Redeem a gift card straight from checkout. The card's balance becomes
+     * wallet store credit (GiftCardRedemptionService — same path the mobile
+     * API uses), which is then applied to this order via "use store credit".
+     */
+    public function applyGiftCard(GiftCardRedemptionService $giftCards): void
+    {
+        $this->giftCardMessage = null;
+
+        if (! auth()->check()) {
+            $this->giftCardMessage = 'Please sign in to redeem a gift card — the balance is saved to your account as store credit.';
+
+            return;
+        }
+
+        $code = trim($this->giftCardCode);
+
+        if ($code === '') {
+            $this->giftCardMessage = 'Enter a gift card code.';
+
+            return;
+        }
+
+        $rateLimitKey = 'gift-card-redeem:'.auth()->id();
+
+        if (RateLimiter::tooManyAttempts($rateLimitKey, 10)) {
+            $this->giftCardMessage = 'Too many attempts. Please wait a minute and try again.';
+
+            return;
+        }
+
+        RateLimiter::hit($rateLimitKey, 60);
+
+        $card = GiftCard::query()->where('code', $code)->first();
+
+        if ($card === null) {
+            $this->giftCardMessage = 'That gift card code could not be found.';
+
+            return;
+        }
+
+        try {
+            $result = $giftCards->redeemToWallet($card, auth()->user());
+        } catch (\InvalidArgumentException|\RuntimeException $e) {
+            $this->giftCardMessage = $e->getMessage();
+
+            return;
+        }
+
+        $this->giftCardCode = '';
+        $this->useStoreCredit = true;
+        unset($this->storeCreditBalance, $this->storeCreditApplied, $this->amountDue);
+
+        $this->giftCardMessage = "Gift card redeemed — {$result['credited']->format()} added to your store credit.";
+    }
+
     public function goToStep(int $step): void
     {
         if ($step >= 2) {
@@ -220,6 +321,7 @@ class Checkout extends Component
             gateway: $gateway,
             phone: $this->phone !== '' ? $this->phone : null,
             customerNote: $this->customerNote !== null && $this->customerNote !== '' ? $this->customerNote : null,
+            useStoreCredit: $this->useStoreCredit,
         );
 
         $this->redirect(route('orders.confirmation', ['order' => $order]));

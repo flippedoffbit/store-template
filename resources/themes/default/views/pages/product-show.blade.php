@@ -82,16 +82,7 @@
 
             <div class="mt-4 grid grid-cols-2 gap-6 sm:grid-cols-4">
                 @foreach ($relatedProducts as $related)
-                    @php $relatedImage = $related->media->firstWhere('is_primary', true) ?? $related->media->first(); @endphp
-                    <a href="{{ route('product.show', $related->slug) }}" class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm hover:shadow-md">
-                        <div class="aspect-square overflow-hidden rounded-md bg-gray-100">
-                            @if ($relatedImage)
-                                <img src="{{ \Illuminate\Support\Facades\Storage::disk($relatedImage->disk)->url($relatedImage->path) }}" alt="{{ $relatedImage->alt }}" class="h-full w-full object-cover">
-                            @endif
-                        </div>
-                        <p class="mt-3 text-sm font-medium text-gray-900">{{ $related->name }}</p>
-                        <p class="mt-1 text-right text-sm text-gray-700">{{ $related->min_price_paise?->format() }}</p>
-                    </a>
+                    <x-product-card :product="$related" />
                 @endforeach
             </div>
         </div>

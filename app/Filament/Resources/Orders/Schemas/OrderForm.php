@@ -4,7 +4,6 @@ namespace App\Filament\Resources\Orders\Schemas;
 
 use App\Enums\OrderCreatedVia;
 use App\Enums\OrderStatus;
-use App\Support\Money;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -40,52 +39,36 @@ class OrderForm
 
                 TextInput::make('items_subtotal_paise')
                     ->label('Items subtotal (₹)')
-                    ->numeric()
-                    ->disabled()
-                    ->formatStateUsing(fn ($state) => $state instanceof Money ? $state->toRupeesString() : $state)
-                    ->dehydrateStateUsing(fn ($state) => Money::ofRupees((string) $state)),
+                    ->money()
+                    ->disabled(),
                 TextInput::make('discount_total_paise')
                     ->label('Discount total (₹)')
-                    ->numeric()
-                    ->disabled()
-                    ->formatStateUsing(fn ($state) => $state instanceof Money ? $state->toRupeesString() : $state)
-                    ->dehydrateStateUsing(fn ($state) => Money::ofRupees((string) $state)),
+                    ->money()
+                    ->disabled(),
                 TextInput::make('shipping_total_paise')
                     ->label('Shipping total (₹)')
-                    ->numeric()
-                    ->disabled()
-                    ->formatStateUsing(fn ($state) => $state instanceof Money ? $state->toRupeesString() : $state)
-                    ->dehydrateStateUsing(fn ($state) => Money::ofRupees((string) $state)),
+                    ->money()
+                    ->disabled(),
                 TextInput::make('tax_total_paise')
                     ->label('Tax total (₹)')
-                    ->numeric()
-                    ->disabled()
-                    ->formatStateUsing(fn ($state) => $state instanceof Money ? $state->toRupeesString() : $state)
-                    ->dehydrateStateUsing(fn ($state) => Money::ofRupees((string) $state)),
+                    ->money()
+                    ->disabled(),
                 TextInput::make('fee_total_paise')
                     ->label('Fee total (₹)')
-                    ->numeric()
-                    ->disabled()
-                    ->formatStateUsing(fn ($state) => $state instanceof Money ? $state->toRupeesString() : $state)
-                    ->dehydrateStateUsing(fn ($state) => Money::ofRupees((string) $state)),
+                    ->money()
+                    ->disabled(),
                 TextInput::make('grand_total_paise')
                     ->label('Grand total (₹)')
-                    ->numeric()
-                    ->disabled()
-                    ->formatStateUsing(fn ($state) => $state instanceof Money ? $state->toRupeesString() : $state)
-                    ->dehydrateStateUsing(fn ($state) => Money::ofRupees((string) $state)),
+                    ->money()
+                    ->disabled(),
                 TextInput::make('paid_total_paise')
                     ->label('Paid total (₹)')
-                    ->numeric()
-                    ->disabled()
-                    ->formatStateUsing(fn ($state) => $state instanceof Money ? $state->toRupeesString() : $state)
-                    ->dehydrateStateUsing(fn ($state) => Money::ofRupees((string) $state)),
+                    ->money()
+                    ->disabled(),
                 TextInput::make('refunded_total_paise')
                     ->label('Refunded total (₹)')
-                    ->numeric()
-                    ->disabled()
-                    ->formatStateUsing(fn ($state) => $state instanceof Money ? $state->toRupeesString() : $state)
-                    ->dehydrateStateUsing(fn ($state) => Money::ofRupees((string) $state)),
+                    ->money()
+                    ->disabled(),
 
                 Select::make('coupon_id')
                     ->relationship('coupon', 'name')

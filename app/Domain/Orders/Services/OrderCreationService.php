@@ -14,6 +14,8 @@ use App\Enums\OrderEventType;
 use App\Enums\OrderStatus;
 use App\Models\Address;
 use App\Models\Cart;
+use App\Models\Coupon;
+use App\Models\CouponRedemption;
 use App\Models\DeliverySlot;
 use App\Models\Order;
 use App\Models\PickupLocation;
@@ -100,6 +102,7 @@ class OrderCreationService
             }
 
             $this->reservationService->reserve($order);
+            $this->recordCouponRedemption($order, $cart, $totals->discountTotal);
 
             $order->events()->create([
                 'type' => OrderEventType::Placed,
@@ -112,6 +115,36 @@ class OrderCreationService
 
             return $order->fresh(['items', 'addresses']);
         });
+    }
+
+    /**
+     * Books the coupon against its usage limits. Without this, `used_count` and
+     * the per-user `coupon_redemptions` rows that CouponEligibilityChecker
+     * reads are never written, so a single/limited-use coupon could be redeemed
+     * an unlimited number of times. Runs inside the creation transaction and
+     * locks the coupon row so concurrent checkouts can't both take the last use.
+     */
+    private function recordCouponRedemption(Order $order, Cart $cart, Money $discount): void
+    {
+        if ($cart->coupon_id === null) {
+            return;
+        }
+
+        $coupon = Coupon::query()->lockForUpdate()->find($cart->coupon_id);
+
+        if ($coupon === null) {
+            return;
+        }
+
+        $coupon->increment('used_count');
+
+        CouponRedemption::create([
+            'coupon_id' => $coupon->id,
+            'user_id' => $cart->user_id,
+            'order_id' => $order->id,
+            'discount_paise' => $discount,
+            'redeemed_at' => now(),
+        ]);
     }
 
     private function createOrderItem(Order $order, LineTotal $lineTotal): void

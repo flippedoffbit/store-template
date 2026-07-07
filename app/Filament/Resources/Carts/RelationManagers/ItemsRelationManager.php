@@ -29,8 +29,8 @@ class ItemsRelationManager extends RelationManager
                     ->disabled(),
                 TextInput::make('unit_price_paise')
                     ->label('Unit price (₹)')
-                    ->disabled()
-                    ->formatStateUsing(fn ($state) => $state instanceof Money ? $state->format() : $state),
+                    ->money()
+                    ->disabled(),
             ]);
     }
 

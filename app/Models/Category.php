@@ -48,8 +48,20 @@ class Category extends Model
         return $this->belongsToMany(Product::class, 'product_category');
     }
 
+    public function posts(): BelongsToMany
+    {
+        return $this->belongsToMany(Post::class, 'post_category');
+    }
+
     public function descendants(): Collection
     {
+        // Nested-set bounds are only populated once rebuildTree() has run; a
+        // freshly created (or never-rebuilt) category has none, so it simply
+        // has no known descendants.
+        if ($this->_lft === null || $this->_rgt === null) {
+            return new Collection;
+        }
+
         return static::query()
             ->where('_lft', '>', $this->_lft)
             ->where('_rgt', '<', $this->_rgt)

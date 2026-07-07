@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@plugin '@tailwindcss/typography';
 
 @source '../../../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../../../storage/framework/views/*.php';
@@ -7,4 +8,31 @@
 @theme {
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+
+    /*
+     * Semantic design tokens. These alias Tailwind's default palette to their
+     * current hard-coded values, so existing pages render identically while
+     * `bg-primary`, `text-muted`, `ring-danger`, etc. become the single place
+     * a theme recolours the storefront. Prefer these over raw `*-gray-900`.
+     */
+    --color-primary: var(--color-gray-900);
+    --color-primary-hover: var(--color-gray-700);
+    --color-primary-foreground: var(--color-white);
+
+    --color-surface: var(--color-white);
+    --color-surface-muted: var(--color-gray-50);
+    --color-line: var(--color-gray-300);
+    --color-line-subtle: var(--color-gray-200);
+
+    --color-heading: var(--color-gray-900);
+    --color-body: var(--color-gray-700);
+    --color-muted: var(--color-gray-500);
+
+    --color-danger: var(--color-red-600);
+    --color-danger-strong: var(--color-red-800);
+    --color-danger-surface: var(--color-red-50);
+    --color-success-strong: var(--color-green-800);
+    --color-success-surface: var(--color-green-50);
+    --color-warning-strong: var(--color-yellow-800);
+    --color-warning-surface: var(--color-yellow-50);
 }

@@ -5,6 +5,7 @@ use App\Domain\Payments\Callbacks\PaymentCallbackIngestor;
 use App\Domain\Payments\Drivers\FakeGatewayDriver;
 use App\Domain\Payments\Services\PaymentInitiationService;
 use App\Domain\Payments\StateMachine\PaymentStateMachine;
+use App\Domain\Wallet\Services\WalletService;
 use App\Enums\ActorType;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentCallbackDirection;
@@ -26,6 +27,7 @@ use App\Models\StockReservation;
 use App\Models\TaxClass;
 use App\Models\TaxZone;
 use App\Models\User;
+use App\Models\Wallet;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -152,4 +154,69 @@ test('a failed attempt keeps the reservation intact so a retry payment still suc
 
     expect($order->fresh()->status)->toBe(OrderStatus::Paid)
         ->and($inventory->fresh()->on_hand)->toBe(8);
+});
+
+test('checkout applies store credit and charges the card only the remainder', function () {
+    ['user' => $user, 'cart' => $cart, 'gateway' => $gateway] = setUpCheckoutFixtures();
+    Wallet::factory()->create(['user_id' => $user->id, 'balance_paise' => 50000]);
+
+    // grand total = (2 * 100000) + 18% GST 36000 + shipping 5000 = 241000
+    $order = app(CheckoutService::class)->checkout(
+        cart: $cart->fresh(),
+        email: $user->email,
+        billingAddress: checkoutAddress(),
+        shippingAddress: checkoutAddress(),
+        gateway: $gateway,
+        useStoreCredit: true,
+    );
+
+    expect($order->status)->toBe(OrderStatus::AwaitingPayment)
+        ->and($order->grand_total_paise->paise())->toBe(191000)
+        ->and($order->payments)->toHaveCount(1)
+        ->and($order->payments->first()->amount_paise->paise())->toBe(191000)
+        ->and($order->fees()->where('name', 'Store credit applied')->first()->amount_paise->paise())->toBe(-50000)
+        ->and(app(WalletService::class)->balanceFor($user)->paise())->toBe(0);
+});
+
+test('checkout fully covered by store credit settles paid with no gateway payment', function () {
+    ['user' => $user, 'cart' => $cart, 'inventory' => $inventory, 'gateway' => $gateway] = setUpCheckoutFixtures();
+    Wallet::factory()->create(['user_id' => $user->id, 'balance_paise' => 300000]);
+
+    $order = app(CheckoutService::class)->checkout(
+        cart: $cart->fresh(),
+        email: $user->email,
+        billingAddress: checkoutAddress(),
+        shippingAddress: checkoutAddress(),
+        gateway: $gateway,
+        useStoreCredit: true,
+    );
+
+    expect($order->status)->toBe(OrderStatus::Paid)
+        ->and($order->payments)->toHaveCount(0)
+        ->and($order->grand_total_paise->paise())->toBe(0)
+        // fulfilment ran exactly as a card payment would: stock committed, download granted
+        ->and($inventory->fresh()->on_hand)->toBe(8)
+        ->and($inventory->fresh()->reserved)->toBe(0)
+        ->and(StockReservation::where('order_id', $order->id)->first()->status)->toBe(StockReservationStatus::Committed)
+        ->and(DownloadPermission::where('order_id', $order->id)->exists())->toBeTrue()
+        // 241000 charged from a 300000 balance leaves 59000
+        ->and(app(WalletService::class)->balanceFor($user)->paise())->toBe(59000);
+});
+
+test('checkout leaves store credit untouched when the shopper opts out', function () {
+    ['user' => $user, 'cart' => $cart, 'gateway' => $gateway] = setUpCheckoutFixtures();
+    Wallet::factory()->create(['user_id' => $user->id, 'balance_paise' => 50000]);
+
+    $order = app(CheckoutService::class)->checkout(
+        cart: $cart->fresh(),
+        email: $user->email,
+        billingAddress: checkoutAddress(),
+        shippingAddress: checkoutAddress(),
+        gateway: $gateway,
+        useStoreCredit: false,
+    );
+
+    expect($order->grand_total_paise->paise())->toBe(241000)
+        ->and($order->payments->first()->amount_paise->paise())->toBe(241000)
+        ->and(app(WalletService::class)->balanceFor($user)->paise())->toBe(50000);
 });

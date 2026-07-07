@@ -2,7 +2,6 @@
 
 namespace App\Filament\Resources\DeliverySlots\Schemas;
 
-use App\Support\Money;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -35,10 +34,8 @@ class DeliverySlotForm
                     ->helperText('Maintained by DeliverySlotBookingService — not editable here.'),
                 TextInput::make('surcharge_paise')
                     ->label('Surcharge (₹)')
-                    ->numeric()
-                    ->default(0)
-                    ->formatStateUsing(fn ($state) => $state instanceof Money ? $state->toRupeesString() : $state)
-                    ->dehydrateStateUsing(fn ($state) => Money::ofRupees((string) $state)),
+                    ->money()
+                    ->default(0),
             ]);
     }
 }

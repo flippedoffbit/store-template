@@ -6,6 +6,7 @@ use App\Enums\CatalogVisibility;
 use App\Enums\ProductStatus;
 use App\Enums\ProductType;
 use App\Support\MoneyCast;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -54,7 +55,37 @@ class Product extends Model
 
     public function shouldBeSearchable(): bool
     {
-        return $this->is_active && $this->status === ProductStatus::Published;
+        return $this->is_active
+            && $this->status === ProductStatus::Published
+            && in_array($this->catalog_visibility, [CatalogVisibility::Visible, CatalogVisibility::SearchOnly], true);
+    }
+
+    /**
+     * Active + published — the baseline any public storefront surface requires.
+     */
+    public function scopePublishedActive(Builder $query): Builder
+    {
+        return $query->where('is_active', true)->where('status', ProductStatus::Published);
+    }
+
+    /**
+     * Products that belong on catalog/listing surfaces (home, category, "shop
+     * all"): visibility of Visible or CatalogOnly — never SearchOnly or Hidden.
+     */
+    public function scopeVisibleInCatalog(Builder $query): Builder
+    {
+        return $query->publishedActive()
+            ->whereIn('catalog_visibility', [CatalogVisibility::Visible, CatalogVisibility::CatalogOnly]);
+    }
+
+    /**
+     * Products that may be returned by search: Visible or SearchOnly — never
+     * CatalogOnly or Hidden.
+     */
+    public function scopeVisibleInSearch(Builder $query): Builder
+    {
+        return $query->publishedActive()
+            ->whereIn('catalog_visibility', [CatalogVisibility::Visible, CatalogVisibility::SearchOnly]);
     }
 
     protected $guarded = [];
@@ -139,6 +170,21 @@ class Product extends Model
     public function media(): MorphMany
     {
         return $this->morphMany(Media::class, 'imageable');
+    }
+
+    /**
+     * The image to represent the product: the one flagged primary, else the
+     * first available. Centralises the fallback that storefront views (cards,
+     * cart lines, search results) all need.
+     */
+    public function primaryImage(): ?Media
+    {
+        return $this->media->firstWhere('is_primary', true) ?? $this->media->first();
+    }
+
+    public function primaryImageUrl(): ?string
+    {
+        return $this->primaryImage()?->url();
     }
 
     public function tags(): MorphToMany

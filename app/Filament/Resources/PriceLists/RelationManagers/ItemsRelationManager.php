@@ -31,10 +31,8 @@ class ItemsRelationManager extends RelationManager
                     ->required(),
                 TextInput::make('price_paise')
                     ->label('Price (₹)')
-                    ->numeric()
-                    ->required()
-                    ->formatStateUsing(fn ($state) => $state instanceof Money ? $state->toRupeesString() : $state)
-                    ->dehydrateStateUsing(fn ($state) => Money::ofRupees((string) $state)),
+                    ->money()
+                    ->required(),
             ]);
     }
 

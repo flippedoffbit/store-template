@@ -24,6 +24,14 @@ class CouponResource extends Resource
 
     protected static ?string $model = Coupon::class;
 
+    protected static ?string $recordTitleAttribute = 'code';
+
+    /** @return array<int, string> */
+    public static function getGloballySearchableAttributes(): array
+    {
+        return ['code', 'name'];
+    }
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
     protected static string|UnitEnum|null $navigationGroup = 'Marketing & Coupons';

@@ -34,15 +34,27 @@ class PaymentStateMachine
         ?string $reason = null,
         array $context = []
     ): Payment {
+        // Cheap early-out on the in-memory state; the authoritative check
+        // happens under the row lock below.
         if ($payment->state === $to) {
             return $payment;
         }
 
-        if (! in_array($to->value, self::TRANSITIONS[$payment->state->value], true)) {
-            throw IllegalPaymentTransitionException::from($payment, $to);
-        }
-
         return DB::transaction(function () use ($payment, $to, $actorType, $actorId, $reason, $context) {
+            // Re-read the payment under a row lock so two concurrent resolvers
+            // (e.g. the webhook job and the reconcile command) can't both pass
+            // the guard on a stale `processing` state and each drive the
+            // payment to `paid` — which would double-fulfill the order.
+            $payment = Payment::query()->lockForUpdate()->findOrFail($payment->id);
+
+            if ($payment->state === $to) {
+                return $payment;
+            }
+
+            if (! in_array($to->value, self::TRANSITIONS[$payment->state->value], true)) {
+                throw IllegalPaymentTransitionException::from($payment, $to);
+            }
+
             PaymentTransition::create([
                 'payment_id' => $payment->id,
                 'from_state' => $payment->state,

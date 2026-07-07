@@ -4,6 +4,7 @@ namespace App\Domain\Subscriptions\Services;
 
 use App\Domain\Orders\Services\OrderFeeService;
 use App\Domain\Subscriptions\StateMachine\SubscriptionStateMachine;
+use App\Domain\Wallet\Services\WalletService;
 use App\Enums\BillingInterval;
 use App\Enums\SubscriptionRenewalStatus;
 use App\Enums\SubscriptionStatus;
@@ -22,6 +23,7 @@ class SubscriptionManagementService
         private readonly OrderFeeService $orderFeeService,
         private readonly ProrationCalculator $proration,
         private readonly SubscriptionRenewalService $renewalService,
+        private readonly WalletService $walletService,
     ) {}
 
     /**
@@ -101,14 +103,16 @@ class SubscriptionManagementService
     }
 
     /**
-     * Prorates the remaining time in the current period between the old and
-     * new plan price and charges any positive difference immediately.
-     * A downgrade (negative difference) isn't refunded/wallet-credited —
-     * that's Phase 5+ wallet territory. Single-item subscriptions only.
+     * Prorates the remaining time in the current period between the old and new
+     * plan price. An upgrade (positive difference) is charged immediately; a
+     * downgrade (negative difference) returns the unused value as store credit
+     * to the customer's wallet rather than a cash refund — the standard
+     * cash-preserving behaviour for subscription downgrades, and what a fresh
+     * business almost always wants. Single-item subscriptions only.
      */
     public function changePlan(Subscription $subscription, SubscriptionPlan $newPlan): Subscription
     {
-        $subscription->loadMissing('items', 'plan');
+        $subscription->loadMissing('items', 'plan', 'user');
 
         if ($subscription->items->count() !== 1) {
             throw new LogicException('changePlan only supports single-item subscriptions.');
@@ -122,11 +126,20 @@ class SubscriptionManagementService
             $credit = $this->proration->prorate($oldLineTotal, $subscription->current_period_start, $subscription->current_period_end, now());
             $charge = $this->proration->prorate($newLineTotal, $subscription->current_period_start, $subscription->current_period_end, now());
             $delta = $charge->subtract($credit);
+            $planChangeLabel = "Plan change: {$subscription->plan->name} -> {$newPlan->name}";
 
             if ($delta->isPositive()) {
                 $order = $this->orderFactory->createProrationOrder($subscription);
-                $this->orderFeeService->addFee($order, "Plan change: {$subscription->plan->name} -> {$newPlan->name}", $delta);
+                $this->orderFeeService->addFee($order, $planChangeLabel, $delta);
                 $this->renewalService->chargeImmediately($order->fresh(), $subscription);
+            } elseif ($delta->isNegative()) {
+                $this->walletService->credit(
+                    $subscription->user,
+                    $delta->negate(),
+                    'subscription_downgrade',
+                    $subscription,
+                    $planChangeLabel,
+                );
             }
 
             $item->update(['unit_price_paise' => $newPlan->price_paise]);

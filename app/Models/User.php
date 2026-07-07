@@ -37,7 +37,20 @@ class User extends Authenticatable implements FilamentUser
             'phone_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_admin' => 'boolean',
+            'must_change_password' => 'boolean',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // Clear the forced-change flag the first time the user sets their own
+        // password. The install command sets both fields at once (password +
+        // flag=true); skipping when the flag is also dirty preserves that.
+        static::saving(function (User $user): void {
+            if ($user->isDirty('password') && ! $user->isDirty('must_change_password')) {
+                $user->must_change_password = false;
+            }
+        });
     }
 
     public function addresses(): HasMany

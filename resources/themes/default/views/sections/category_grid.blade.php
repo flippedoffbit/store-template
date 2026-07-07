@@ -24,8 +24,19 @@
 
         <div class="mt-6 grid grid-cols-2 gap-6 {{ $columnsClass }}">
             @foreach ($categories as $category)
-                <a href="{{ route('category.show', $category->slug) }}" class="rounded-lg border border-gray-200 bg-white p-6 text-center shadow-sm hover:shadow-md">
-                    <p class="text-sm font-medium text-gray-900">{{ $category->name }}</p>
+                <a href="{{ route('category.show', $category->slug) }}" class="group relative block overflow-hidden rounded-lg bg-gray-100 shadow-sm transition hover:shadow-md">
+                    @if ($category->image_path)
+                        <img
+                            src="{{ \Illuminate\Support\Facades\Storage::url($category->image_path) }}"
+                            alt="{{ $category->name }}"
+                            class="aspect-[4/5] w-full object-cover transition duration-300 group-hover:scale-105"
+                        >
+                    @else
+                        <div class="aspect-[4/5] w-full bg-gray-200"></div>
+                    @endif
+                    <span class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent p-4 text-sm font-semibold text-white">
+                        {{ $category->name }}
+                    </span>
                 </a>
             @endforeach
         </div>

@@ -18,6 +18,8 @@ use App\Livewire\Storefront\Auth\Login;
 use App\Livewire\Storefront\Auth\Logout;
 use App\Livewire\Storefront\Auth\Register;
 use App\Livewire\Storefront\Auth\ResetPassword;
+use App\Livewire\Storefront\BlogIndex;
+use App\Livewire\Storefront\BlogShow;
 use App\Livewire\Storefront\CartPage;
 use App\Livewire\Storefront\CategoryShow;
 use App\Livewire\Storefront\Checkout;
@@ -47,6 +49,8 @@ Route::get('/c/{category:slug}', CategoryShow::class)->name('category.show');
 Route::get('/p/{product:slug}', ProductShow::class)->name('product.show');
 Route::get('/pages/{page:slug}', PageShow::class)->name('pages.show');
 Route::get('/faqs', Faqs::class)->name('faqs');
+Route::get('/blog', BlogIndex::class)->name('blog.index');
+Route::get('/blog/{post:slug}', BlogShow::class)->name('blog.show');
 
 Route::get('/cart', CartPage::class)->name('cart');
 Route::get('/cart/recover/{abandonedCart}', RecoverAbandonedCartController::class)->name('cart.recover');

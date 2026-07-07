@@ -3,52 +3,28 @@
 namespace App\Livewire\Storefront;
 
 use App\Livewire\Concerns\HasCart;
+use App\Livewire\Concerns\HasCartMutations;
 use Livewire\Attributes\On;
 use Livewire\Component;
 
 class CartDrawer extends Component
 {
     use HasCart;
+    use HasCartMutations;
 
     public function incrementItem(int $itemId): void
     {
-        $item = $this->cart->items()->whereKey($itemId)->first();
-
-        if ($item) {
-            $item->update(['quantity' => $item->quantity + 1]);
-        }
-
-        unset($this->cart);
-
-        $this->dispatch('cart-updated');
+        $this->adjustItemQuantity($itemId, 1);
     }
 
     public function decrementItem(int $itemId): void
     {
-        $item = $this->cart->items()->whereKey($itemId)->first();
-
-        if ($item === null) {
-            return;
-        }
-
-        if ($item->quantity <= 1) {
-            $item->delete();
-        } else {
-            $item->update(['quantity' => $item->quantity - 1]);
-        }
-
-        unset($this->cart);
-
-        $this->dispatch('cart-updated');
+        $this->adjustItemQuantity($itemId, -1);
     }
 
     public function removeItem(int $itemId): void
     {
-        $this->cart->items()->whereKey($itemId)->delete();
-
-        unset($this->cart);
-
-        $this->dispatch('cart-updated');
+        $this->deleteItem($itemId);
     }
 
     #[On('cart-updated')]

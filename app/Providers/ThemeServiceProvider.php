@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Support\ActiveTheme;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -19,9 +20,21 @@ class ThemeServiceProvider extends ServiceProvider
     {
         $theme = $this->app->make(ActiveTheme::class);
 
-        View::addNamespace('theme', array_unique(array_filter(
+        $viewPaths = array_unique(array_filter(
             [$theme->viewPath(), $theme->defaultViewPath()],
             fn (string $path) => is_dir($path)
-        )));
+        ));
+
+        View::addNamespace('theme', $viewPaths);
+
+        // Register each theme's `components/` directory as an anonymous
+        // component path (active theme first, default as fallback) so views
+        // can use plain `<x-button>` etc. and a non-default theme can override
+        // a component the same way it overrides a view.
+        foreach ($viewPaths as $path) {
+            if (is_dir($componentPath = $path.'/components')) {
+                Blade::anonymousComponentPath($componentPath);
+            }
+        }
     }
 }

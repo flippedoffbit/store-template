@@ -91,7 +91,7 @@
             type="button"
             wire:click="addToCart"
             @disabled(! $this->selectedVariant || $this->selectedVariant['available'] <= 0)
-            class="inline-flex items-center justify-center rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-50"
+            class="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
         >
             Add to cart
         </button>

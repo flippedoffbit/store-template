@@ -14,7 +14,9 @@ use App\Enums\OrderNoteType;
 use App\Enums\OrderStatus;
 use App\Jobs\GenerateOrderInvoiceJob;
 use App\Models\AbandonedCart;
+use App\Models\Order;
 use App\Models\Payment;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Bridges payment-state resolution to the order: called explicitly at every
@@ -38,24 +40,77 @@ class OrderFulfillmentService
      */
     public function handlePaymentPaid(Payment $payment): void
     {
-        $order = $payment->order;
+        // Flip the order to Paid under a row lock and only let the resolver
+        // that actually performed the flip run the (non-idempotent) side
+        // effects below. Without the lock, a webhook and a reconciliation pass
+        // resolving the same payment concurrently could both read the order as
+        // unpaid and each commit stock, grant downloads, and email twice.
+        $order = DB::transaction(function () use ($payment) {
+            $order = Order::query()->lockForUpdate()->findOrFail($payment->order_id);
 
-        if ($order->status === OrderStatus::Paid) {
+            if ($order->status === OrderStatus::Paid) {
+                return null;
+            }
+
+            $order->status = OrderStatus::Paid;
+            $order->paid_total_paise = $order->paid_total_paise->add($payment->amount_paise);
+            $order->save();
+
+            return $order;
+        });
+
+        if ($order === null) {
             return;
         }
 
-        $order->status = OrderStatus::Paid;
-        $order->paid_total_paise = $order->paid_total_paise->add($payment->amount_paise);
-        $order->save();
+        $this->runPaidFulfillment($order, $payment->id);
+    }
 
+    /**
+     * Settles an order that store credit paid in full (its grand total is
+     * already zero, so there's nothing for a gateway to charge) and runs the
+     * exact same fulfilment as a card payment. Idempotent on order status.
+     */
+    public function settlePaidByStoreCredit(Order $order): void
+    {
+        $order = DB::transaction(function () use ($order) {
+            $order = Order::query()->lockForUpdate()->findOrFail($order->id);
+
+            if ($order->status === OrderStatus::Paid) {
+                return null;
+            }
+
+            $order->status = OrderStatus::Paid;
+            $order->is_editable = false;
+            // grand_total is already zero after the applied store credit; the
+            // order is settled with nothing owed.
+            $order->paid_total_paise = $order->grand_total_paise;
+            $order->save();
+
+            return $order;
+        });
+
+        if ($order === null) {
+            return;
+        }
+
+        $this->runPaidFulfillment($order, null);
+    }
+
+    /**
+     * The side effects every paid order triggers exactly once, regardless of
+     * how it was tendered (gateway payment or store credit).
+     */
+    private function runPaidFulfillment(Order $order, ?int $paymentId): void
+    {
         $this->reservationService->commit($order);
         $this->downloadPermissionService->grantForOrder($order);
 
         $order->events()->create([
             'type' => OrderEventType::PaymentTransition,
-            'title' => 'Payment received',
+            'title' => $paymentId !== null ? 'Payment received' : 'Paid with store credit',
             'actor_type' => ActorType::System,
-            'data' => ['payment_id' => $payment->id],
+            'data' => ['payment_id' => $paymentId],
             'created_at' => now(),
         ]);
 

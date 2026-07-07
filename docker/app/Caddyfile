@@ -1,0 +1,19 @@
+# SERVER_NAME drives the two deployment modes without changing this file:
+#
+#   Dedicated mode : SERVER_NAME=store.example.com
+#                    → Caddy binds :80 + :443 and auto-provisions a TLS cert.
+#   Shared  mode   : SERVER_NAME=:80
+#                    → plain HTTP on :80; the host proxy terminates TLS.
+#
+# For local testing you can use SERVER_NAME=localhost (Caddy issues an internal
+# self-signed cert).
+{
+	{$CADDY_GLOBAL_OPTIONS}
+	frankenphp
+}
+
+{$SERVER_NAME::80} {
+	root * {$SERVER_ROOT:/app/public}
+	encode zstd gzip
+	php_server
+}

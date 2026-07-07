@@ -6,6 +6,8 @@ use App\Enums\OrderCreatedVia;
 use App\Enums\OrderStatus;
 use App\Models\Cart;
 use App\Models\CartItem;
+use App\Models\Coupon;
+use App\Models\CouponRedemption;
 use App\Models\HsnCode;
 use App\Models\InventoryItem;
 use App\Models\PickupLocation;
@@ -68,6 +70,31 @@ test('creates an order from a cart with mapped totals, snapshots, and a stock re
     expect($cart->fresh()->status)->toBe(CartStatus::Converted)
         ->and(InventoryItem::where('product_variant_id', $variant->id)->first()->reserved)->toBe(2)
         ->and($order->events()->where('type', 'placed')->exists())->toBeTrue();
+});
+
+test('applying a coupon records a redemption and increments its used_count', function () {
+    $product = Product::factory()->create();
+    $variant = ProductVariant::factory()->create(['product_id' => $product->id, 'price_paise' => 100000]);
+    InventoryItem::factory()->create(['product_variant_id' => $variant->id, 'on_hand' => 10, 'reserved' => 0]);
+
+    $user = User::factory()->create();
+    $coupon = Coupon::factory()->create(['type' => 'percentage', 'value' => 1000, 'applies_to' => 'cart', 'used_count' => 0]);
+    $cart = Cart::factory()->create(['user_id' => $user->id, 'currency' => 'INR', 'coupon_id' => $coupon->id]);
+    CartItem::factory()->create(['cart_id' => $cart->id, 'product_variant_id' => $variant->id, 'quantity' => 1, 'unit_price_paise' => 1]);
+
+    $order = app(OrderCreationService::class)->createFromCart(
+        cart: $cart->fresh(),
+        email: $user->email,
+        billingAddress: billingAddress(),
+        pickupLocation: PickupLocation::factory()->create(),
+    );
+
+    $redemption = CouponRedemption::where('order_id', $order->id)->first();
+
+    expect($coupon->fresh()->used_count)->toBe(1)
+        ->and($redemption)->not->toBeNull()
+        ->and($redemption->user_id)->toBe($user->id)
+        ->and($redemption->discount_paise->paise())->toBe(10000);
 });
 
 test('a pickup order needs no shipping address and carries no shipping cost', function () {

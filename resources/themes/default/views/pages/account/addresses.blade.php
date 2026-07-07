@@ -9,7 +9,7 @@
                 <h1 class="text-2xl font-bold">Addresses</h1>
 
                 @unless ($showForm)
-                    <button type="button" wire:click="addNew" class="inline-flex items-center justify-center rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700">
+                    <button type="button" wire:click="addNew" class="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary-hover">
                         Add address
                     </button>
                 @endunless
@@ -87,7 +87,7 @@
                         </div>
 
                         <div class="flex items-center gap-3 sm:col-span-2">
-                            <button type="submit" class="inline-flex items-center justify-center rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700">
+                            <button type="submit" class="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary-hover">
                                 Save address
                             </button>
                             <button type="button" wire:click="cancel" class="inline-flex items-center justify-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-900 hover:bg-gray-50">

@@ -31,8 +31,8 @@ class RedemptionsRelationManager extends RelationManager
                     ->disabled(),
                 TextInput::make('discount_paise')
                     ->label('Discount (₹)')
-                    ->disabled()
-                    ->formatStateUsing(fn ($state) => $state instanceof Money ? $state->format() : $state),
+                    ->money()
+                    ->disabled(),
                 TextInput::make('redeemed_at')
                     ->disabled(),
             ]);

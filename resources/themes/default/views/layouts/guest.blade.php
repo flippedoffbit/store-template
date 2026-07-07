@@ -13,7 +13,7 @@
         {{ config('app.name', 'Store') }}
     </a>
 
-    @include('theme::partials.flash')
+    <x-flash />
 
     <div class="w-full max-w-md rounded-lg bg-white p-8 shadow">
         {{ $slot }}

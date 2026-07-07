@@ -35,24 +35,24 @@ class ItemsRelationManager extends RelationManager
                     ->disabled(),
                 TextInput::make('unit_price_paise')
                     ->label('Unit price (₹)')
-                    ->disabled()
-                    ->formatStateUsing(fn ($state) => $state instanceof Money ? $state->format() : $state),
+                    ->money()
+                    ->disabled(),
                 TextInput::make('line_subtotal_paise')
                     ->label('Line subtotal (₹)')
-                    ->disabled()
-                    ->formatStateUsing(fn ($state) => $state instanceof Money ? $state->format() : $state),
+                    ->money()
+                    ->disabled(),
                 TextInput::make('discount_paise')
                     ->label('Discount (₹)')
-                    ->disabled()
-                    ->formatStateUsing(fn ($state) => $state instanceof Money ? $state->format() : $state),
+                    ->money()
+                    ->disabled(),
                 TextInput::make('tax_paise')
                     ->label('Tax (₹)')
-                    ->disabled()
-                    ->formatStateUsing(fn ($state) => $state instanceof Money ? $state->format() : $state),
+                    ->money()
+                    ->disabled(),
                 TextInput::make('line_total_paise')
                     ->label('Line total (₹)')
-                    ->disabled()
-                    ->formatStateUsing(fn ($state) => $state instanceof Money ? $state->format() : $state),
+                    ->money()
+                    ->disabled(),
             ]);
     }
 

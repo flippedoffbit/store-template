@@ -3,6 +3,11 @@
 .env
 .env.backup
 .env.production
+.env.docker
+.env.docker.*
+!.env.docker.example
+*.deploybak
+/docker/nginx/*.conf
 .phpactor.json
 .phpunit.result.cache
 /.codex

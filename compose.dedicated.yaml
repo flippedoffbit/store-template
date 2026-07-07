@@ -1,0 +1,28 @@
+# Dedicated-mode overlay: the container owns the machine's web ports.
+#
+#   docker compose -f compose.yaml -f compose.dedicated.yaml --env-file .env.docker up -d --build
+#
+# Set SERVER_NAME=<your-domain> in .env.docker — Caddy binds :80 + :443 and
+# provisions/renews the TLS certificate itself (persisted in the caddy volumes).
+
+services:
+  app:
+    # Replace the base localhost:port mapping entirely.
+    ports: !override
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+    # The site answers on SERVER_NAME, not "localhost", so probe it by Host.
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsSk -H \"Host: $${SERVER_NAME}\" https://localhost/up"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 120s
+
+volumes:
+  caddy-data:
+  caddy-config:

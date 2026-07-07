@@ -3,7 +3,6 @@
 namespace App\Filament\Pages;
 
 use App\Models\Setting;
-use App\Support\ActiveTheme;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -46,9 +45,6 @@ class Settings extends Page
         ],
         'payment' => [
             ['key' => 'ttl_minutes', 'type' => 'integer', 'default' => 20, 'label' => 'Payment TTL (minutes)'],
-        ],
-        'theme' => [
-            ['key' => 'active', 'type' => 'string', 'default' => 'default', 'label' => 'Active theme'],
         ],
         'company' => [
             ['key' => 'name', 'type' => 'string', 'default' => '', 'label' => 'Company name', 'required' => false],
@@ -119,12 +115,6 @@ class Settings extends Page
     {
         $name = "{$group}.{$field['key']}";
         $required = $field['required'] ?? true;
-
-        if ($group === 'theme' && $field['key'] === 'active') {
-            $themes = ActiveTheme::availableThemes();
-
-            return Select::make($name)->label($field['label'])->options(array_combine($themes, $themes))->required();
-        }
 
         if (isset($field['options'])) {
             return Select::make($name)->label($field['label'])->options($field['options'])->required();

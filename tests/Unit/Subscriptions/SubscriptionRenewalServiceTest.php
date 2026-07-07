@@ -1,6 +1,9 @@
 <?php
 
+use App\Domain\Orders\Services\OrderCancellationService;
 use App\Domain\Subscriptions\Services\SubscriptionRenewalService;
+use App\Domain\Wallet\Services\WalletService;
+use App\Enums\OrderStatus;
 use App\Enums\PaymentState;
 use App\Enums\SubscriptionRenewalStatus;
 use App\Enums\SubscriptionStatus;
@@ -14,6 +17,7 @@ use App\Models\SubscriptionItem;
 use App\Models\SubscriptionPlan;
 use App\Models\SubscriptionRenewal;
 use App\Models\User;
+use App\Models\Wallet;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -55,6 +59,55 @@ test('executeRenewal creates an order, charges it, and moves the payment to proc
         ->and($renewal->payment_id)->not->toBeNull()
         ->and($renewal->payment->state)->toBe(PaymentState::Processing)
         ->and($renewal->order->is_editable)->toBeFalse();
+});
+
+test('a renewal consumes available store credit before charging the card', function () {
+    $subscription = subscriptionWithToken(['price_paise' => 100000]);
+    Wallet::factory()->create(['user_id' => $subscription->user_id, 'balance_paise' => 30000]);
+    $renewal = SubscriptionRenewal::factory()->create(['subscription_id' => $subscription->id]);
+
+    renewalService()->executeRenewal($renewal->fresh());
+
+    $renewal->refresh();
+    // ₹300 credit applied; the card is charged only the ₹700 remainder.
+    expect($renewal->status)->toBe(SubscriptionRenewalStatus::Processing)
+        ->and($renewal->payment_id)->not->toBeNull()
+        ->and($renewal->payment->amount_paise->paise())->toBe(70000)
+        ->and($renewal->order->grand_total_paise->paise())->toBe(70000)
+        ->and(app(WalletService::class)->balanceFor($subscription->user)->paise())->toBe(0);
+});
+
+test('a renewal fully covered by store credit settles with no gateway charge', function () {
+    $subscription = subscriptionWithToken(['price_paise' => 100000]);
+    Wallet::factory()->create(['user_id' => $subscription->user_id, 'balance_paise' => 150000]);
+    $renewal = SubscriptionRenewal::factory()->create(['subscription_id' => $subscription->id]);
+
+    renewalService()->executeRenewal($renewal->fresh());
+
+    $renewal->refresh();
+    // The whole cycle is paid from credit: no payment, order settled, cycle advanced.
+    expect($renewal->status)->toBe(SubscriptionRenewalStatus::Paid)
+        ->and($renewal->payment_id)->toBeNull()
+        ->and($renewal->order->status)->toBe(OrderStatus::Paid)
+        ->and($subscription->fresh()->cycles_completed)->toBe(1)
+        ->and(app(WalletService::class)->balanceFor($subscription->user)->paise())->toBe(50000);
+});
+
+test('cancelling a renewal order returns the store credit it had consumed', function () {
+    $subscription = subscriptionWithToken(['price_paise' => 100000]);
+    Wallet::factory()->create(['user_id' => $subscription->user_id, 'balance_paise' => 30000]);
+    $renewal = SubscriptionRenewal::factory()->create(['subscription_id' => $subscription->id]);
+
+    renewalService()->executeRenewal($renewal->fresh());
+
+    // Charge is Processing; balance now spent. Cancelling the unpaid order (as a
+    // retry would) must hand the credit back so it can fund the next attempt.
+    expect(app(WalletService::class)->balanceFor($subscription->user)->paise())->toBe(0);
+
+    app(OrderCancellationService::class)
+        ->cancel($renewal->refresh()->order, 'subscription_renewal_retry');
+
+    expect(app(WalletService::class)->balanceFor($subscription->user)->paise())->toBe(30000);
 });
 
 test('executeRenewal adds the signup fee on the very first cycle', function () {

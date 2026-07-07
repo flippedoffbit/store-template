@@ -21,6 +21,8 @@ resources/themes/{name}/
       home.blade.php
       category-show.blade.php
       product-show.blade.php
+      blog-index.blade.php
+      blog-show.blade.php
       cart.blade.php
       checkout.blade.php
       order-confirmation.blade.php
@@ -198,6 +200,56 @@ with their immediate children as a dropdown). Each `MenuItem::resolvedUrl(): str
 resolves `link_target` per `link_type` (`url` → used as-is; `category`/`page`/`product`
 → looked up by slug against the matching storefront route) — always call
 this rather than reading `link_target` directly.
+
+Each `MenuItem` may also carry an optional `icon` (a Blade-icon name such as
+`heroicon-o-home`, chosen from a curated list in the admin's menu editor).
+`theme::partials.menu` renders it beside the label with `@svg($item->icon, …)`
+when present. Footer links are just menus with `location = 'footer'`, edited
+under **Menus** in the admin panel — no code change to add or reorder them.
+
+Three menu partials cover the three surfaces:
+
+- `theme::partials.menu` — horizontal header nav (children as hover dropdowns).
+- `theme::partials.footer-menu` — one footer column per menu: the menu's
+  `name` is the column heading, items a vertical link list. The default layout
+  fetches **all** `footer`-location menus and renders one column each, so a
+  store can have "Support", "Company", "Legal"… columns purely from admin data.
+- `theme::partials.mobile-menu` — vertical list for the slide-over drawer the
+  layout shows below `md:`. The drawer uses the `mobile`-location menu when one
+  exists, else falls back to the `header` menu.
+
+## 7a. Branding & appearance tokens (admin → Settings → Appearance)
+
+`App\Support\StoreSettings` exposes runtime, admin-editable branding that the
+`default` layout already consumes — a new theme gets it for free if it reuses
+these hooks:
+
+- **Name / tagline / logo / favicon**: `siteName()`, `tagline()`, `logoUrl()`,
+  `logoDarkUrl()`, `faviconUrl()`. The layout renders the logo (with a
+  `prefers-color-scheme: dark` variant) or falls back to the site name.
+- **Primary colour**: the layout injects `--color-primary` /
+  `--color-primary-hover` / `--color-primary-foreground` into a `<style>` block
+  **after** the compiled CSS (so it overrides the theme's `@theme` default).
+  Use `bg-primary` / `text-primary` / `hover:bg-primary-hover` /
+  `text-primary-foreground` on brand touchpoints (buttons, links, active states)
+  and they recolour automatically.
+- **Icon style**: `iconPack()` returns `outline`, `solid` or `mini`. Render
+  heroicons through `@include('theme::partials.icon', ['name' => 'shopping-bag',
+  'class' => 'h-6 w-6'])` (base name, no `-o-`/`-s-`/`-m-` prefix) so the whole
+  storefront follows the admin's chosen style. Pass `'pack' => 'outline'` to force one.
+- **Social links**: `socialLinks()` returns `[['platform','url'], …]`;
+  `theme::partials.social-icons` renders them with brand SVGs. Add a platform by
+  extending both `Appearance::SOCIAL_PLATFORMS` and that partial's `@switch`.
+- **Announcement bar**: `announcementBar()` returns
+  `['enabled' => bool, 'text' => string, 'url' => ?string]` — `enabled` is only
+  true when there's non-blank text. The default layout renders it as a
+  `bg-primary` strip above the header (a link when `url` is set).
+- **Footer content**: `footerDescription()` (blurb under the logo, falls back
+  to the tagline), `contactEmail()` / `contactPhone()` plus the company address
+  for the "Get in touch" column (gated by `footerShowsContact()`),
+  `footerShowsNewsletter()` for the signup form
+  (`livewire:storefront.newsletter-signup`), and `copyrightText()` for the
+  bottom line (`''` = generate "© {year} {site name}").
 
 ## 8. Livewire component contract
 

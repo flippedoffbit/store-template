@@ -113,7 +113,7 @@
                     @endunless
 
                     <div class="mt-6">
-                        <button type="button" wire:click="goToStep(2)" class="inline-flex items-center justify-center rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700">
+                        <button type="button" wire:click="goToStep(2)" class="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary-hover">
                             Continue to payment
                         </button>
                     </div>
@@ -136,7 +136,7 @@
                         <button type="button" wire:click="$set('step', 1)" class="inline-flex items-center justify-center rounded-md bg-white px-4 py-2 text-sm font-medium text-gray-900 border border-gray-300 hover:bg-gray-50">
                             Back
                         </button>
-                        <button type="button" wire:click="goToStep(3)" class="inline-flex items-center justify-center rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700">
+                        <button type="button" wire:click="goToStep(3)" class="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary-hover">
                             Review order
                         </button>
                     </div>
@@ -170,7 +170,7 @@
                         <button type="button" wire:click="$set('step', 2)" class="inline-flex items-center justify-center rounded-md bg-white px-4 py-2 text-sm font-medium text-gray-900 border border-gray-300 hover:bg-gray-50">
                             Back
                         </button>
-                        <button type="button" wire:click="placeOrder" wire:loading.attr="disabled" class="inline-flex items-center justify-center rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700 disabled:opacity-50">
+                        <button type="button" wire:click="placeOrder" wire:loading.attr="disabled" class="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary-hover disabled:opacity-50">
                             Place order
                         </button>
                     </div>
@@ -203,6 +203,27 @@
                 @endif
             </div>
 
+            <div class="mt-4 border-t border-gray-200 pt-4">
+                <label for="checkout-gift-card-code" class="block text-sm font-medium text-gray-900">Gift card</label>
+                @auth
+                    <div class="mt-2 flex gap-2">
+                        <input type="text" id="checkout-gift-card-code" wire:model="giftCardCode" placeholder="Gift card code" class="flex-1 rounded-md border border-gray-300 px-3 py-2 text-sm">
+                        <button type="button" wire:click="applyGiftCard" class="inline-flex items-center justify-center rounded-md bg-white px-3 py-2 text-sm font-medium text-gray-900 border border-gray-300 hover:bg-gray-50">
+                            Redeem
+                        </button>
+                    </div>
+                    <p class="mt-1 text-xs text-muted">The card's balance is added to your store credit and applied below.</p>
+                @else
+                    <p class="mt-2 text-sm text-muted">
+                        <a href="{{ route('login') }}" class="font-medium text-primary hover:text-primary-hover">Sign in</a>
+                        to redeem a gift card — the balance is saved to your account as store credit.
+                    </p>
+                @endauth
+                @if ($giftCardMessage)
+                    <p class="mt-2 text-sm text-gray-600">{{ $giftCardMessage }}</p>
+                @endif
+            </div>
+
             <dl class="mt-4 space-y-2 border-t border-gray-200 pt-4 text-sm">
                 <div class="flex justify-between">
                     <dt class="text-gray-500">Subtotal</dt>
@@ -228,6 +249,31 @@
                 <span>Total</span>
                 <span>{{ $this->totals->grandTotal->format() }}</span>
             </div>
+
+            @if ($this->storeCreditBalance->isPositive())
+                <div class="mt-4 border-t border-line-subtle pt-4">
+                    <label class="flex items-start gap-2 text-sm">
+                        <input type="checkbox" wire:model.live="useStoreCredit" class="mt-0.5 rounded border-line text-primary focus:ring-primary">
+                        <span class="text-body">
+                            Use store credit
+                            <span class="text-muted">({{ $this->storeCreditBalance->format() }} available)</span>
+                        </span>
+                    </label>
+
+                    @if ($this->storeCreditApplied->isPositive())
+                        <dl class="mt-3 space-y-2 text-sm">
+                            <div class="flex justify-between">
+                                <dt class="text-muted">Store credit applied</dt>
+                                <dd class="text-right font-medium text-success-strong">&minus;{{ $this->storeCreditApplied->format() }}</dd>
+                            </div>
+                            <div class="flex justify-between text-base font-semibold text-heading">
+                                <dt>Amount due</dt>
+                                <dd>{{ $this->amountDue->format() }}</dd>
+                            </div>
+                        </dl>
+                    @endif
+                </div>
+            @endif
         </div>
     </div>
 </div>

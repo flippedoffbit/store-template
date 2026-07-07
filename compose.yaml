@@ -1,0 +1,132 @@
+name: store
+
+# Adaptive stack driven by env + compose profiles. `docker-deploy.sh` writes the
+# right values, but you can also drive it by hand. See docs/DOCKER.md.
+#
+# Modes (SERVER_NAME + ports):
+#   Shared / tenant  — SERVER_NAME=:80, published on 127.0.0.1:<port>, host proxy
+#                      terminates TLS. This base file, as-is.
+#   Dedicated        — add `-f compose.dedicated.yaml`: binds :80 + :443 and lets
+#                      Caddy manage the TLS certificate for SERVER_NAME=<domain>.
+#
+# Profiles: `workers` (split queue/scheduler), `postgres`, `mysql`, `redis`.
+# The app waits for its DB/cache at boot (docker/app/entrypoint.sh) rather than
+# using depends_on, so these stay optional.
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: store-app:latest
+    restart: unless-stopped
+    env_file: [.env.docker]
+    environment:
+      # app = web only (with the workers profile); all = single-container mode.
+      CONTAINER_ROLE: ${APP_CONTAINER_ROLE:-all}
+      INSTALL_FLAGS: ${INSTALL_FLAGS:-}
+    ports:
+      # Shared/tenant default: bound to localhost, host proxy in front.
+      - "${APP_BIND:-127.0.0.1}:${APP_PORT:-8080}:80"
+    volumes:
+      - storage:/app/storage
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost/up"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 90s
+
+  queue:
+    profiles: [workers]
+    image: store-app:latest
+    restart: unless-stopped
+    env_file: [.env.docker]
+    environment:
+      CONTAINER_ROLE: queue
+    depends_on:
+      app:
+        condition: service_healthy
+    volumes:
+      - storage:/app/storage
+    healthcheck:
+      disable: true
+    command: ["php", "artisan", "queue:work", "--tries=3", "--max-time=3600", "--sleep=1"]
+
+  scheduler:
+    profiles: [workers]
+    image: store-app:latest
+    restart: unless-stopped
+    env_file: [.env.docker]
+    environment:
+      CONTAINER_ROLE: scheduler
+    depends_on:
+      app:
+        condition: service_healthy
+    volumes:
+      - storage:/app/storage
+    healthcheck:
+      disable: true
+    command: ["php", "artisan", "schedule:work"]
+
+  postgres:
+    profiles: [postgres]
+    image: postgres:17-alpine
+    restart: unless-stopped
+    env_file: [.env.docker]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  mysql:
+    profiles: [mysql]
+    image: mysql:8
+    restart: unless-stopped
+    env_file: [.env.docker]
+    volumes:
+      - mysqldata:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+
+  redis:
+    profiles: [redis]
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  # Scheduled database dumps to the `backups` volume. Enable with the `backup`
+  # profile. Uses the postgres client image by default; for MySQL set
+  # BACKUP_IMAGE=mysql:8. BACKUP_INTERVAL (seconds) and BACKUP_KEEP are tunable.
+  backup:
+    profiles: [backup]
+    image: ${BACKUP_IMAGE:-postgres:17-alpine}
+    restart: unless-stopped
+    env_file: [.env.docker]
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - 'while true; do /backup.sh || echo "backup failed"; sleep "${BACKUP_INTERVAL:-86400}"; done'
+    volumes:
+      - ./docker/backup/backup.sh:/backup.sh:ro
+      - backups:/backups
+      - storage:/app/storage:ro
+
+volumes:
+  storage:
+  pgdata:
+  mysqldata:
+  redisdata:
+  backups:

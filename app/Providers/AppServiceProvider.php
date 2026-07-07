@@ -10,6 +10,8 @@ use App\Enums\OrderStatus;
 use App\Models\Order;
 use App\Models\Review;
 use App\Models\User;
+use App\Support\Money;
+use Filament\Forms\Components\TextInput;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Events\ConnectionEstablished;
@@ -39,6 +41,19 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Money form input: shows/saves rupees over a MoneyCast (paise) column.
+        // Deliberately NOT ->numeric() — Filament's numeric state-cast floatval()s
+        // the Money value object during form hydration and fatals. This keeps a
+        // decimal input mode + numeric validation without that cast.
+        TextInput::macro('money', function () {
+            /** @var TextInput $this */
+            return $this
+                ->inputMode('decimal')
+                ->rule('numeric')
+                ->formatStateUsing(fn ($state) => $state instanceof Money ? $state->toRupeesString() : $state)
+                ->dehydrateStateUsing(fn ($state) => filled($state) ? Money::ofRupees((string) $state) : null);
+        });
+
         Feature::define('subscriptions', fn () => false);
 
         Event::listen(function (ConnectionEstablished $event) {
@@ -95,7 +110,21 @@ class AppServiceProvider extends ServiceProvider
 
         Event::listen(function (DiagnosingHealth $event) {
             DB::connection()->getPdo();
-            Redis::connection()->ping();
+
+            // Only assert Redis when a driver actually uses it — the app can be
+            // deployed without Redis (e.g. the single-container "kitchen-sink"
+            // mode uses file/database drivers), and pinging an absent Redis
+            // would wrongly fail the health check.
+            $usesRedis = in_array('redis', [
+                config('session.driver'),
+                config('cache.default'),
+                config('queue.default'),
+                config('broadcasting.default'),
+            ], true);
+
+            if ($usesRedis) {
+                Redis::connection()->ping();
+            }
 
             $depth = Queue::connection()->size();
             $threshold = config('health.queue_depth_threshold');

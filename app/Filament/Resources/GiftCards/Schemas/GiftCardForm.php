@@ -3,7 +3,6 @@
 namespace App\Filament\Resources\GiftCards\Schemas;
 
 use App\Enums\GiftCardStatus;
-use App\Support\Money;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -35,18 +34,16 @@ class GiftCardForm
                     ->dehydrated(fn (string $operation): bool => $operation === 'create'),
                 TextInput::make('initial_balance_paise')
                     ->label('Initial balance (₹)')
-                    ->numeric()
+                    ->money()
                     ->required()
                     ->visible(fn (string $operation): bool => $operation === 'create')
-                    ->dehydrated(fn (string $operation): bool => $operation === 'create')
-                    ->dehydrateStateUsing(fn ($state) => Money::ofRupees((string) $state)),
+                    ->dehydrated(fn (string $operation): bool => $operation === 'create'),
                 TextInput::make('balance_paise')
                     ->label('Balance (₹)')
-                    ->numeric()
+                    ->money()
                     ->disabled()
                     ->dehydrated(false)
-                    ->helperText('Only ever changed by creating a gift card transaction (ledger entry).')
-                    ->formatStateUsing(fn ($state) => $state instanceof Money ? $state->toRupeesString() : $state),
+                    ->helperText('Only ever changed by creating a gift card transaction (ledger entry).'),
                 TextInput::make('currency')
                     ->required()
                     ->default('INR'),

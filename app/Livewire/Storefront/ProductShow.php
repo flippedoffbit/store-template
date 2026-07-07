@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Storefront;
 
+use App\Enums\ProductStatus;
 use App\Enums\ReviewStatus;
 use App\Models\Product;
 use App\Support\Seo\JsonLd;
@@ -14,6 +15,17 @@ class ProductShow extends Component
 {
     public Product $product;
 
+    public function mount(): void
+    {
+        // Route-model binding resolves any product by slug; a draft or
+        // deactivated product must not be publicly viewable. (A published but
+        // "hidden" product stays reachable by direct URL by design.)
+        abort_unless(
+            $this->product->is_active && $this->product->status === ProductStatus::Published,
+            404,
+        );
+    }
+
     public function render()
     {
         $this->product->loadMissing(['media', 'brand']);
@@ -24,6 +36,7 @@ class ProductShow extends Component
             ->get();
 
         $relatedProducts = $this->product->relatedProducts()
+            ->visibleInCatalog()
             ->with('media')
             ->take(4)
             ->get();

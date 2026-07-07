@@ -17,8 +17,18 @@ class SettingsSeeder extends Seeder
             ['group' => 'tax', 'key' => 'round_at', 'value' => 'line'],
             ['group' => 'store', 'key' => 'checkout_reservation_minutes', 'value' => 30],
             ['group' => 'payment', 'key' => 'ttl_minutes', 'value' => 20],
+
+            // Appearance & branding (editable at admin → Settings → Appearance).
+            // NB: `theme.primary_color` is intentionally NOT seeded — until an
+            // admin picks a brand colour the admin panel keeps its config/env
+            // default (Amber) and the storefront uses the StoreSettings fallback.
+            ['group' => 'theme', 'key' => 'active', 'value' => 'default'],
+            ['group' => 'theme', 'key' => 'icon_pack', 'value' => 'outline'],
         ] as $setting) {
-            Setting::create($setting);
+            Setting::updateOrCreate(
+                ['group' => $setting['group'], 'key' => $setting['key']],
+                ['value' => $setting['value']],
+            );
         }
     }
 }

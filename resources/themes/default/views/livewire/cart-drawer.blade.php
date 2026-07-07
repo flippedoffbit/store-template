@@ -11,15 +11,13 @@
     <button
         type="button"
         @click="open = true"
-        class="relative inline-flex items-center rounded-md p-2 text-gray-700 hover:text-gray-900"
+        class="relative inline-flex items-center rounded-md p-2 text-body transition-colors hover:text-primary"
         aria-label="Open cart"
     >
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 00-3 3h15.75m-12.75-3h11.218c1.121-2.3 1.94-4.706 2.436-7.183.075-.371-.194-.717-.573-.717H5.106M7.5 14.25L5.106 5.272M7.5 14.25L5.25 18M17.25 18a1.5 1.5 0 100 3 1.5 1.5 0 000-3zM9 18a1.5 1.5 0 100 3 1.5 1.5 0 000-3z" />
-        </svg>
+        @include('theme::partials.icon', ['name' => 'shopping-bag', 'class' => 'h-6 w-6'])
 
         @if ($itemCount > 0)
-            <span class="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-gray-900 text-xs font-medium text-white">
+            <span class="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-xs font-medium text-primary-foreground">
                 {{ $itemCount }}
             </span>
         @endif
@@ -129,7 +127,7 @@
                                     <a
                                         href="{{ route('cart') }}"
                                         wire:navigate
-                                        class="mt-4 inline-flex w-full items-center justify-center rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700"
+                                        class="mt-4 inline-flex w-full items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary-hover"
                                     >
                                         View cart
                                     </a>

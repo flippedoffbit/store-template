@@ -4,10 +4,13 @@ use App\Domain\Pricing\CartPricingService;
 use App\Models\Address;
 use App\Models\Cart;
 use App\Models\CartItem;
+use App\Models\Category;
 use App\Models\Coupon;
+use App\Models\CouponTarget;
 use App\Models\HsnCode;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Models\Setting;
 use App\Models\ShippingRate;
 use App\Models\ShippingZone;
 use App\Models\ShippingZonePincode;
@@ -80,6 +83,67 @@ test('a coupon-driven free-shipping override zeroes the shipping cost', function
     $totals = app(CartPricingService::class)->price($cart->fresh(), $address);
 
     expect($totals->shippingTotal->paise())->toBe(0);
+});
+
+test('tax-inclusive pricing does not double-count GST in the grand total', function () {
+    Setting::create(['group' => 'tax', 'key' => 'prices_include_tax', 'value' => true]);
+
+    TaxZone::factory()->create(['state_code' => '27']);
+    $standard = TaxClass::factory()->create(['name' => 'Standard', 'slug' => 'standard']);
+    $hsn = HsnCode::factory()->create(['gst_rate_bps' => 1800]);
+
+    $product = Product::factory()->create(['hsn_code_id' => $hsn->id, 'tax_class_id' => $standard->id]);
+    // Gross, tax-inclusive unit price: ₹118 = ₹100 + 18% GST.
+    $variant = ProductVariant::factory()->create(['product_id' => $product->id, 'price_paise' => 11800]);
+
+    $cart = Cart::factory()->create(['user_id' => null]);
+    CartItem::factory()->create(['cart_id' => $cart->id, 'product_variant_id' => $variant->id, 'quantity' => 1, 'unit_price_paise' => 1]);
+
+    $totals = app(CartPricingService::class)->price($cart->fresh());
+
+    // Subtotal is the gross price; GST is the amount *extracted* from it, not
+    // added on top — so the grand total equals the subtotal.
+    expect($totals->subtotal->paise())->toBe(11800)
+        ->and($totals->taxTotal()->paise())->toBe(1800)
+        ->and($totals->grandTotal->paise())->toBe(11800);
+});
+
+test('a category-scoped coupon discounts only eligible lines and taxes them correctly', function () {
+    TaxZone::factory()->create(['state_code' => '27']);
+    $standard = TaxClass::factory()->create(['name' => 'Standard', 'slug' => 'standard']);
+    $hsnA = HsnCode::factory()->create(['gst_rate_bps' => 1800]);
+    $hsnB = HsnCode::factory()->create(['gst_rate_bps' => 500]);
+
+    $category = Category::factory()->create();
+
+    $productA = Product::factory()->create(['hsn_code_id' => $hsnA->id, 'tax_class_id' => $standard->id]);
+    $productA->categories()->attach($category->id);
+    $productB = Product::factory()->create(['hsn_code_id' => $hsnB->id, 'tax_class_id' => $standard->id]);
+
+    $variantA = ProductVariant::factory()->create(['product_id' => $productA->id, 'price_paise' => 100000]);
+    $variantB = ProductVariant::factory()->create(['product_id' => $productB->id, 'price_paise' => 100000]);
+
+    $cart = Cart::factory()->create(['user_id' => null]);
+    CartItem::factory()->create(['cart_id' => $cart->id, 'product_variant_id' => $variantA->id, 'quantity' => 1, 'unit_price_paise' => 1]);
+    CartItem::factory()->create(['cart_id' => $cart->id, 'product_variant_id' => $variantB->id, 'quantity' => 1, 'unit_price_paise' => 1]);
+
+    $coupon = Coupon::factory()->create(['type' => 'percentage', 'value' => 1000, 'applies_to' => 'category']);
+    CouponTarget::create(['coupon_id' => $coupon->id, 'target_type' => 'category', 'target_id' => $category->id]);
+    $cart->update(['coupon_id' => $coupon->id]);
+
+    $totals = app(CartPricingService::class)->price($cart->fresh());
+
+    // 10% is computed on the eligible (category-X, line A) subtotal only.
+    expect($totals->discountTotal->paise())->toBe(10000);
+
+    $lineA = collect($totals->lines)->firstWhere(fn ($l) => $l->line->productId === $productA->id);
+    $lineB = collect($totals->lines)->firstWhere(fn ($l) => $l->line->productId === $productB->id);
+
+    // The whole discount lands on line A; line B (ineligible) keeps its full base.
+    expect($lineA->discountAllocated->paise())->toBe(10000)
+        ->and($lineB->discountAllocated->paise())->toBe(0)
+        // line A: (100000-10000) * 18% = 16200; line B: 100000 * 5% = 5000
+        ->and($totals->taxTotal()->paise())->toBe(21200);
 });
 
 test('a zone free-shipping threshold zeroes shipping once the cart subtotal clears it', function () {

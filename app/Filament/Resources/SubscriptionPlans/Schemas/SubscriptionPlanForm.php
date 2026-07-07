@@ -3,7 +3,6 @@
 namespace App\Filament\Resources\SubscriptionPlans\Schemas;
 
 use App\Enums\BillingInterval;
-use App\Support\Money;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -30,16 +29,12 @@ class SubscriptionPlanForm
                 TextInput::make('price_paise')
                     ->label('Price (₹)')
                     ->required()
-                    ->numeric()
-                    ->formatStateUsing(fn ($state) => $state instanceof Money ? $state->toRupeesString() : $state)
-                    ->dehydrateStateUsing(fn ($state) => Money::ofRupees((string) $state)),
+                    ->money(),
                 TextInput::make('signup_fee_paise')
                     ->label('Signup fee (₹)')
                     ->required()
-                    ->numeric()
-                    ->default(0)
-                    ->formatStateUsing(fn ($state) => $state instanceof Money ? $state->toRupeesString() : $state)
-                    ->dehydrateStateUsing(fn ($state) => Money::ofRupees((string) $state)),
+                    ->money()
+                    ->default(0),
                 TextInput::make('trial_days')
                     ->required()
                     ->numeric()

@@ -33,6 +33,16 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias(['api.credential' => AuthenticateApiCredential::class]);
+
+        // Behind a TLS-terminating reverse proxy (the "shared" Docker mode),
+        // trust it so the request scheme/host and client IP are read from the
+        // X-Forwarded-* headers. This closure runs before config is loaded, so
+        // read the raw env var (Docker passes it as a real process env var).
+        $proxies = getenv('TRUSTED_PROXIES') ?: ($_SERVER['TRUSTED_PROXIES'] ?? '');
+
+        if ($proxies !== '') {
+            $middleware->trustProxies(at: $proxies === '*' ? '*' : array_map('trim', explode(',', $proxies)));
+        }
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

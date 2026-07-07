@@ -37,7 +37,7 @@ class ReleaseExpiredReservations extends Command
                 return;
             }
 
-            $reservationService->release($order, 'reservation_expired');
+            $reservationService->expire($order, 'reservation_expired');
             $released++;
         });
 

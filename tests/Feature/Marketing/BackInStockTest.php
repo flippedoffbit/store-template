@@ -24,7 +24,7 @@ test('a refund restock notifies pending waitlist subscribers', function () {
     $subscription = StockNotification::factory()->create(['product_variant_id' => $variant->id, 'status' => StockNotificationStatus::Pending]);
     $cancelled = StockNotification::factory()->create(['product_variant_id' => $variant->id, 'status' => StockNotificationStatus::Cancelled]);
 
-    $order = Order::factory()->create();
+    $order = Order::factory()->create(['paid_total_paise' => 5000]);
     $gateway = PaymentGateway::factory()->create(['driver' => 'fake']);
     $payment = Payment::factory()->create(['order_id' => $order->id, 'payment_gateway_id' => $gateway->id, 'gateway_payment_id' => 'fake_pay_1']);
     $orderItem = OrderItem::factory()->create(['order_id' => $order->id, 'product_variant_id' => $variant->id]);
@@ -45,7 +45,7 @@ test('restocking to still-zero available does not notify', function () {
     $inventory = InventoryItem::factory()->create(['product_variant_id' => $variant->id, 'on_hand' => 0, 'reserved' => 5]);
     StockNotification::factory()->create(['product_variant_id' => $variant->id, 'status' => StockNotificationStatus::Pending]);
 
-    $order = Order::factory()->create();
+    $order = Order::factory()->create(['paid_total_paise' => 5000]);
     $gateway = PaymentGateway::factory()->create(['driver' => 'fake']);
     $payment = Payment::factory()->create(['order_id' => $order->id, 'payment_gateway_id' => $gateway->id, 'gateway_payment_id' => 'fake_pay_1']);
     $orderItem = OrderItem::factory()->create(['order_id' => $order->id, 'product_variant_id' => $variant->id]);

@@ -33,25 +33,17 @@ class RatesRelationManager extends RelationManager
                     ->numeric(),
                 TextInput::make('min_cart_paise')
                     ->label('Min cart (₹)')
-                    ->numeric()
-                    ->formatStateUsing(fn ($state) => $state instanceof Money ? $state->toRupeesString() : $state)
-                    ->dehydrateStateUsing(fn ($state) => filled($state) ? Money::ofRupees((string) $state) : null),
+                    ->money(),
                 TextInput::make('max_cart_paise')
                     ->label('Max cart (₹)')
-                    ->numeric()
-                    ->formatStateUsing(fn ($state) => $state instanceof Money ? $state->toRupeesString() : $state)
-                    ->dehydrateStateUsing(fn ($state) => filled($state) ? Money::ofRupees((string) $state) : null),
+                    ->money(),
                 TextInput::make('rate_paise')
                     ->label('Rate (₹)')
                     ->required()
-                    ->numeric()
-                    ->formatStateUsing(fn ($state) => $state instanceof Money ? $state->toRupeesString() : $state)
-                    ->dehydrateStateUsing(fn ($state) => Money::ofRupees((string) $state)),
+                    ->money(),
                 TextInput::make('no_class_cost_paise')
                     ->label('No-class cost (₹)')
-                    ->numeric()
-                    ->formatStateUsing(fn ($state) => $state instanceof Money ? $state->toRupeesString() : $state)
-                    ->dehydrateStateUsing(fn ($state) => filled($state) ? Money::ofRupees((string) $state) : null),
+                    ->money(),
                 TextInput::make('sort_order')
                     ->required()
                     ->numeric()

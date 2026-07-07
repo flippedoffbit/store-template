@@ -2,7 +2,6 @@
 
 namespace App\Filament\Resources\PriceTiers\Schemas;
 
-use App\Support\Money;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
@@ -30,10 +29,8 @@ class PriceTierForm
                     ->numeric(),
                 TextInput::make('price_paise')
                     ->label('Price (₹)')
-                    ->numeric()
-                    ->required()
-                    ->formatStateUsing(fn ($state) => $state instanceof Money ? $state->toRupeesString() : $state)
-                    ->dehydrateStateUsing(fn ($state) => Money::ofRupees((string) $state)),
+                    ->money()
+                    ->required(),
             ]);
     }
 }

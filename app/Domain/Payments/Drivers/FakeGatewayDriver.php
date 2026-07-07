@@ -50,9 +50,11 @@ class FakeGatewayDriver implements PaymentGatewayDriver
     {
         $scenario = $refund->meta['fake_scenario'] ?? 'success';
 
-        return $scenario === 'failure'
-            ? new GatewayRefundResult(RefundVerificationStatus::Failed, failureReason: 'fake_refund_failure')
-            : new GatewayRefundResult(RefundVerificationStatus::Completed, gatewayRefundId: 'fake_refund_'.Str::random(16));
+        return match ($scenario) {
+            'failure' => new GatewayRefundResult(RefundVerificationStatus::Failed, failureReason: 'fake_refund_failure'),
+            'pending' => new GatewayRefundResult(RefundVerificationStatus::Pending, gatewayRefundId: 'fake_refund_'.Str::random(16)),
+            default => new GatewayRefundResult(RefundVerificationStatus::Completed, gatewayRefundId: 'fake_refund_'.Str::random(16)),
+        };
     }
 
     public function verifySignature(string $body, array $headers): bool

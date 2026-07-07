@@ -5,7 +5,6 @@ namespace App\Filament\Resources\Products\Schemas;
 use App\Enums\CatalogVisibility;
 use App\Enums\ProductStatus;
 use App\Enums\ProductType;
-use App\Support\Money;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
@@ -128,14 +127,14 @@ class ProductForm
                     ->components([
                         TextInput::make('min_price_paise')
                             ->label('Min price (₹)')
+                            ->money()
                             ->disabled()
-                            ->dehydrated(false)
-                            ->formatStateUsing(fn ($state) => $state instanceof Money ? $state->toRupeesString() : $state),
+                            ->dehydrated(false),
                         TextInput::make('max_price_paise')
                             ->label('Max price (₹)')
+                            ->money()
                             ->disabled()
-                            ->dehydrated(false)
-                            ->formatStateUsing(fn ($state) => $state instanceof Money ? $state->toRupeesString() : $state),
+                            ->dehydrated(false),
                         Select::make('default_variant_id')
                             ->label('Default variant')
                             ->relationship(
